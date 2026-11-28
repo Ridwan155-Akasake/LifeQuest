@@ -252,7 +252,7 @@ export async function getHome(scope: Prisma.TaskWhereInput) {
   const today = todayISO();
   const now = localNow();
   const todayDb = toDbDate(today);
-  const [d, player, bosses, focus, feed, checks, doneActs] = await Promise.all([
+  const [d, player, bosses, focus, feed, checks, doneActs, starred] = await Promise.all([
     getToday(scope),
     getPlayer(),
     getBosses(scope),
@@ -264,6 +264,12 @@ export async function getHome(scope: Prisma.TaskWhereInput) {
     getFeed(scope, 8),
     db.habitCheck.findMany({ where: { on: todayDb, task: { AND: [scope] } }, select: { taskId: true, createdAt: true } }),
     db.activity.findMany({ where: { on: todayDb, type: "task.completed", task: { AND: [scope] } }, select: { taskId: true, createdAt: true, task: { select: { title: true, space: { select: { slug: true, name: true, color: true } } } } } }),
+    // ⭐ This week's focus (picked in the weekly review).
+    db.task.findMany({
+      where: { AND: [scope], weeklyFocus: true, archivedAt: null, kind: { in: ["task", "quest", "job"] }, status: { notIn: [...CLOSED] } },
+      take: 6,
+      select: { id: true, title: true, priority: true, estimateMin: true, area: { select: { name: true } }, space: { select: { slug: true, name: true, color: true } } },
+    }),
   ]);
 
   // Queue: what to do now, in ADHD order — one decision at a time.
@@ -287,6 +293,7 @@ export async function getHome(scope: Prisma.TaskWhereInput) {
   const queue: NowItem[] = [
     ...soon.map((t) => fromItem(t, timeLabel(t), "warn")),
     ...hot.map((t) => fromItem(t, relativeDue(t.dueOn!, today).label, "stop")),
+    ...starred.map((t): NowItem => ({ id: t.id, title: t.title, kind: "task", reason: "★ This week’s focus", tone: "warn", context: t.area?.name ?? null, priority: t.priority, estimateMin: t.estimateMin, space: t.space, steps: [] })),
     ...restToday.map((t) => fromItem(t, timeLabel(t), "warn")),
     ...d.habits
       .filter((h) => h.dueToday && !h.doneToday)

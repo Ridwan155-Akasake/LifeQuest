@@ -9,6 +9,7 @@ import { CATEGORY_LABEL, isClosed, type Category } from "@/lib/domain";
 import { listSpaces } from "@/lib/scope";
 import { getTask } from "@/lib/work";
 import { AddStep } from "./add-step";
+import { Attachments } from "./attachments";
 import { TaskEdit } from "./task-edit";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -93,6 +94,8 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           <AddStep questId={t.id} />
         </section>
       )}
+
+      <Attachments taskId={t.id} items={t.attachments} />
 
       {t.activity.length > 0 && (
         <section className="mt-10">

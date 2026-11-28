@@ -72,6 +72,9 @@ export default async function MePage() {
         <Link href="/settings" className="rounded-btn border border-line px-4 py-3 hover:border-accent">
           Settings · view, spaces, work hours, notifications →
         </Link>
+        <Link href="/review" className="rounded-btn border border-line px-4 py-3 hover:border-accent">
+          Weekly review →
+        </Link>
         <Link href="/board/quests" className="rounded-btn border border-line px-4 py-3 hover:border-accent">
           Quests board →
         </Link>

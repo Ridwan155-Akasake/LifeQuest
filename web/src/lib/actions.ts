@@ -13,6 +13,7 @@ import { receipt } from "./nag";
 import * as tg from "./telegram";
 import * as arcnir from "./arcnir";
 import * as play from "./play";
+import * as review from "./review";
 import { defaultSpaceId, getScope, saveSettings, SPACE_COOKIE } from "./scope";
 import * as work from "./work";
 
@@ -258,4 +259,24 @@ export async function importArcnirAction(): Promise<Result<{ created: number; up
 
 export async function saveArcnirAction(input: unknown) {
   return run(() => arcnir.saveArcnirState(z.object({ userId: z.string().min(1).max(64).optional(), auto: z.boolean().optional() }).parse(input)), ["/settings"]);
+}
+
+// ── Weekly review ────────────────────────────────────────────────────────────
+
+export async function saveReviewAction(input: unknown): Promise<Result<{ xp: number; player: play.Player }>> {
+  await requireOwner();
+  try {
+    const notes = z.object({ wins: z.string().max(4000), blockers: z.string().max(4000) }).parse(input);
+    const r = await review.saveReview(notes);
+    const player = await play.getPlayer();
+    revalidatePath("/", "layout");
+    return { ok: true, data: { xp: r.xp, player } };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Couldn't save the review" };
+  }
+}
+
+/** ⭐ this week's focus on/off. */
+export async function setWeeklyFocusAction(taskId: string, on: boolean) {
+  return run(() => db.task.update({ where: { id: id.parse(taskId) }, data: { weeklyFocus: z.boolean().parse(on) } }));
 }

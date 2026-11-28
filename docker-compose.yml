@@ -68,6 +68,8 @@ services:
       - "${WEB_BIND:-127.0.0.1}:3100:3000"
     depends_on:
       migrate: { condition: service_completed_successfully }
+    volumes:
+      - ./data/uploads:/app/uploads   # task photos (create it first: mkdir -p data/uploads)
     networks: [backend, edge]
 
   # Pokes /api/cron/tick every minute → due reminders + morning digest (deploy/ticker.mjs).

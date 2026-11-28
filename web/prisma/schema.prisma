@@ -189,6 +189,7 @@ model Task {
   labels      TaskLabel[]
   activity    Activity[]
   focus       FocusSession[]
+  attachments Attachment[]
 
   @@index([boardId, columnId, order])
   @@index([areaId])
@@ -323,6 +324,22 @@ model Interaction {
 // ── Notifications ────────────────────────────────────────────────────────────
 
 /// A browser/phone that accepted push notifications (Web Push). One row per device.
+/// A photo (or other file) on a task. The bytes live on disk in UPLOAD_DIR/<id>; served
+/// owner-only by /api/files/<id>.
+model Attachment {
+  id        String   @id @default(cuid())
+  taskId    String
+  /// image | file
+  kind      String   @default("image")
+  mime      String
+  size      Int
+  name      String?
+  createdAt DateTime @default(now())
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
 /// Things HQ said or heard outside the app: reminders, nags, check-ins, digests, Telegram
 /// receipts, and (via /api/feed/ingest) Telegram chat from the SecondBrain bot.
 model FeedItem {

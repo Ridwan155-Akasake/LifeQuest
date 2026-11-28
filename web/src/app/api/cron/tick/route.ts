@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 
 import { db } from "@/lib/db";
-import { formatClock, localNow, toDbDate } from "@/lib/dates";
+import { formatClock, localNow, toDbDate, weekdayOf } from "@/lib/dates";
+import { reviewDoneThisWeek } from "@/lib/review";
 import { maybeAutoImport } from "@/lib/arcnir";
 import { runFocusCheckins, runReminders } from "@/lib/nag";
 import { notify } from "@/lib/push";
@@ -61,5 +62,16 @@ export async function POST(req: Request) {
     }
   }
 
-  return Response.json({ ...r, checkins, arcnir, digest });
+  // Sunday 6 PM: weekly review nudge, once, if not done yet.
+  let review = "skipped";
+  if (weekdayOf(now.date) === "sun" && now.minutes >= 18 * 60) {
+    const on = toDbDate(now.date);
+    const nudged = await db.activity.findFirst({ where: { type: "review.nudged", on }, select: { id: true } });
+    if (!nudged && !(await reviewDoneThisWeek(now.date))) {
+      await db.activity.create({ data: { type: "review.nudged", on } });
+      review = await notify({ title: "Weekly review time", body: "Ten minutes: look back at the week and pick 3 focus tasks. +30 XP.", url: "/review", tag: "review" }, { kind: "reminder", telegramPrefix: "🗓" });
+    }
+  }
+
+  return Response.json({ ...r, checkins, arcnir, digest, review });
 }

@@ -2,8 +2,9 @@ import Link from "next/link";
 
 import { logoutAction } from "@/app/login/actions";
 import { requireOwner } from "@/lib/auth";
-import { formatClock } from "@/lib/dates";
+import { formatClock, todayISO, weekdayOf } from "@/lib/dates";
 import { getPlayer } from "@/lib/play";
+import { reviewDoneThisWeek } from "@/lib/review";
 import { getScope } from "@/lib/scope";
 import { listBoards } from "@/lib/work";
 import { CaptureBar } from "@/components/capture/capture-bar";
@@ -19,7 +20,8 @@ export const dynamic = "force-dynamic";
  */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   await requireOwner();
-  const [boards, scope, player] = await Promise.all([listBoards(), getScope(), getPlayer()]);
+  const sunday = weekdayOf(todayISO()) === "sun";
+  const [boards, scope, player, reviewed] = await Promise.all([listBoards(), getScope(), getPlayer(), sunday ? reviewDoneThisWeek() : Promise.resolve(true)]);
   const spaces = scope.spaces.map(({ slug, name, color }) => ({ slug, name, color }));
   const resting = scope.resting.map(({ slug, name, color }) => ({ slug, name, color }));
 
@@ -45,6 +47,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <SpaceSwitcher active={scope.active} spaces={spaces} resting={resting} workStart={formatClock(scope.settings.workHours.start)} />
             </div>
             <CaptureBar spaces={spaces} activeSpace={scope.active} />
+            {!reviewed && (
+              <Link href="/review" className="flex items-center justify-between gap-3 rounded-card border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm">
+                <span>
+                  <b>Sunday:</b> weekly review time. Ten minutes, +30 XP.
+                </span>
+                <span className="font-semibold text-accent">Start →</span>
+              </Link>
+            )}
           </div>
           {children}
         </main>

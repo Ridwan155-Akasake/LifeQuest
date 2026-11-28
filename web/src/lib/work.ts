@@ -495,6 +495,7 @@ export async function getTask(id: string) {
       steps: { where: { archivedAt: null }, orderBy: { order: "asc" } },
       labels: { include: { label: true } },
       activity: { orderBy: { createdAt: "desc" }, take: 20 },
+      attachments: { orderBy: { createdAt: "asc" }, select: { id: true, name: true } },
     },
   });
   return t;

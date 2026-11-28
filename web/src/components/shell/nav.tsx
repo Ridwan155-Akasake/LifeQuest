@@ -61,6 +61,8 @@ export function SideNav({ boards }: { boards: { slug: string; name: string }[] }
       {TABS.map((t) => item(t.href, t.label, t.icon))}
       <p className="px-3 pt-5 pb-1 font-mono text-[10px] uppercase tracking-widest text-fg-faint">Boards</p>
       {boards.map((b) => item(`/board/${b.slug}`, b.name))}
+      <p className="px-3 pt-5 pb-1 font-mono text-[10px] uppercase tracking-widest text-fg-faint">Look back</p>
+      {item("/review", "Weekly review", "M4 5h16v15H4zM4 9h16M9 3v4m6-4v4m-6 7 2 2 4-4")}
       <div className="pt-4">{item("/settings", "Settings", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14.5 3h-5l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z")}</div>
     </nav>
   );
