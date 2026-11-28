@@ -59,6 +59,7 @@ export function SideNav({ boards }: { boards: { slug: string; name: string }[] }
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
       {TABS.map((t) => item(t.href, t.label, t.icon))}
+      {item("/calendar", "Calendar", "M4 5h16v15H4zM4 9h16M8 3v4m8-4v4")}
       <p className="px-3 pt-5 pb-1 font-mono text-[10px] uppercase tracking-widest text-fg-faint">Boards</p>
       {boards.map((b) => item(`/board/${b.slug}`, b.name))}
       <p className="px-3 pt-5 pb-1 font-mono text-[10px] uppercase tracking-widest text-fg-faint">Look back</p>

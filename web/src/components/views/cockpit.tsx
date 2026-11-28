@@ -25,7 +25,7 @@ export function CockpitView({ home }: { home: Home }) {
       <li key={e.key} className="grid grid-cols-[3.75rem_minmax(0,1fr)_auto] items-start gap-3 border-b border-line py-2.5">
         <span className="pt-0.5 font-mono text-xs text-fg-faint tabular-nums">{e.time ? formatClock(e.time).replace(" ", "") : "—"}</span>
         <div className="min-w-0">
-          <p className={cn("truncate", e.state === "done" && "text-fg-faint line-through", e.state === "focus" && "text-info")}>
+          <p className={cn("truncate", e.state === "done" && "text-fg-faint line-through", e.state === "focus" && "text-info", e.state === "event" && "text-sp-violet")}>
             {e.space && <span data-space-color={e.space.color} className="space-dot mr-2 inline-block h-2 w-2 rounded-full align-middle" aria-hidden />}
             {e.taskId && e.state === "open" && !isHabit ? (
               <Link href={`/task/${e.taskId}`} className="hover:text-accent">
@@ -47,7 +47,9 @@ export function CockpitView({ home }: { home: Home }) {
             </button>
           </span>
         ) : (
-          <span className={cn("font-mono text-[11px]", e.state === "done" ? "text-live" : "text-info")}>{e.state === "done" ? "done" : "focus"}</span>
+          <span className={cn("font-mono text-[11px]", e.state === "done" ? "text-live" : e.state === "event" ? "text-sp-violet" : "text-info")}>
+            {e.state === "event" ? (e.link ? <a href={e.link} target="_blank" rel="noreferrer" className="hover:underline">event ↗</a> : "event") : e.state === "done" ? "done" : "focus"}
+          </span>
         )}
       </li>
     );

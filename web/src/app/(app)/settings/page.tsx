@@ -1,23 +1,29 @@
 import { PushSettings } from "@/components/notifications/push-settings";
 import { SpacesEditor, ViewPicker, WorkHoursEditor } from "@/components/settings/app-settings";
 import { ArcnirSettings } from "@/components/settings/arcnir";
+import { CalendarSettings } from "@/components/settings/calendar";
 import { RemindersEditor } from "@/components/settings/reminders";
 import { TelegramSetup } from "@/components/settings/telegram-setup";
 import { arcnirConfigured, arcnirState, arcnirUsers, lastImportLabel } from "@/lib/arcnir";
 import { db } from "@/lib/db";
+import { gcalConfigured } from "@/lib/gcal";
+import { localNow } from "@/lib/dates";
 import { vapidPublicKey } from "@/lib/push";
 import { getSettings } from "@/lib/scope";
 import { telegramConfig } from "@/lib/telegram";
 
 export const metadata = { title: "Settings" };
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ gcal?: string; msg?: string }> }) {
+  const q = await searchParams;
   const [devices, settings, spaces, tg] = await Promise.all([
     db.pushSubscription.findMany({ orderBy: { createdAt: "desc" }, select: { id: true, device: true, createdAt: true, lastOkAt: true, failCount: true } }),
     getSettings(),
     db.space.findMany({ where: { archivedAt: null }, orderBy: [{ order: "asc" }, { createdAt: "asc" }], include: { _count: { select: { tasks: { where: { archivedAt: null } } } } } }),
     telegramConfig(),
   ]);
+  const calAccounts = await db.calendarAccount.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, email: true, calendars: true, writeCalendarId: true, syncedAt: true, lastError: true } });
+  const ago = (d: Date | null) => (d ? `${localNow(undefined, d).date.slice(5)} ${String(Math.floor(localNow(undefined, d).minutes / 60)).padStart(2, "0")}:${String(localNow(undefined, d).minutes % 60).padStart(2, "0")}` : "never");
   const arcnirOn = arcnirConfigured();
   const [arc, arcUsers] = await Promise.all([arcnirState(), arcnirOn ? arcnirUsers().catch(() => []) : Promise.resolve([])]);
   const arcUser = arc.userId ?? arcUsers.find((u) => /^ridwan/i.test(u.name))?.id ?? null;
@@ -81,6 +87,15 @@ export default async function SettingsPage() {
       <section id="arcnir" className="rounded-card border border-line p-5">
         <h2 className="mb-3 text-lg font-semibold">ARCNIR</h2>
         <ArcnirSettings connected={arcnirOn} users={arcUsers} userId={arcUser} auto={arc.auto !== false} last={lastImportLabel(arc)} lastResult={arc.lastResult ?? null} />
+      </section>
+
+      <section id="calendar" className="rounded-card border border-line p-5">
+        <h2 className="mb-3 text-lg font-semibold">Google Calendar</h2>
+        <CalendarSettings
+          configured={gcalConfigured()}
+          accounts={calAccounts.map((a) => ({ id: a.id, email: a.email, calendars: a.calendars as never, writeCalendarId: a.writeCalendarId, synced: ago(a.syncedAt), lastError: a.lastError }))}
+          flash={q.gcal ? { ok: q.gcal === "ok", msg: q.msg ?? "" } : null}
+        />
       </section>
 
       <section id="telegram" className="rounded-card border border-line p-5">

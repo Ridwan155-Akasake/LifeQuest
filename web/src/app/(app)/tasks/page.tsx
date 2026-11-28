@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { ArcnirImportButton } from "@/components/settings/arcnir";
 import { TaskRow } from "@/components/today/task-row";
 import { arcnirConfigured } from "@/lib/arcnir";
@@ -27,11 +29,12 @@ export default async function AllTasksPage() {
       <header>
         <h1 className="font-display text-4xl font-extrabold">Plan</h1>
         <p className="mt-1 font-mono text-[11px] text-fg-faint">{items.length} open · repeating tasks show their next date</p>
-        {arcnirConfigured() && (
-          <div className="mt-3">
-            <ArcnirImportButton compact />
-          </div>
-        )}
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Link href="/calendar" className="rounded-btn border border-line-strong px-3 py-1.5 text-xs font-semibold text-fg-muted hover:border-accent hover:text-fg">
+            Calendar view →
+          </Link>
+          {arcnirConfigured() && <ArcnirImportButton compact />}
+        </div>
       </header>
       {items.length === 0 && <p className="text-fg-faint">Nothing open. Add something in the box above.</p>}
       {groups

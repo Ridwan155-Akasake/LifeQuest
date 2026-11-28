@@ -2,7 +2,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 
 import { db } from "./db";
-import { addDays, formatClock, fromDbDate, localNow, recurrenceLabel, relativeDue, todayISO, toDbDate } from "./dates";
+import { addDays, formatClock, fromDbDate, localNow, recurrenceLabel, relativeDue, todayISO, toDbDate, zonedToUtc } from "./dates";
 import { CLOSED } from "./domain";
 import { getToday, type TodayItem } from "./work";
 import { levelFor, streakFor } from "./xp";
@@ -239,7 +239,7 @@ export async function getFeed(scope: Prisma.TaskWhereInput, take = 60, before?: 
 
 // ── Day timeline (Cockpit) ───────────────────────────────────────────────────
 
-export type TimelineEntry = { key: string; time: string | null; title: string; note: string; state: "done" | "open" | "focus"; taskId: string | null; space: SpaceTag };
+export type TimelineEntry = { key: string; time: string | null; title: string; note: string; state: "done" | "open" | "focus" | "event"; taskId: string | null; space: SpaceTag; link?: string | null };
 
 const clockOf = (d: Date) => {
   const m = localNow(undefined, d).minutes;
@@ -252,7 +252,7 @@ export async function getHome(scope: Prisma.TaskWhereInput) {
   const today = todayISO();
   const now = localNow();
   const todayDb = toDbDate(today);
-  const [d, player, bosses, focus, feed, checks, doneActs, starred] = await Promise.all([
+  const [d, player, bosses, focus, feed, checks, doneActs, starred, events] = await Promise.all([
     getToday(scope),
     getPlayer(),
     getBosses(scope),
@@ -270,6 +270,8 @@ export async function getHome(scope: Prisma.TaskWhereInput) {
       take: 6,
       select: { id: true, title: true, priority: true, estimateMin: true, area: { select: { name: true } }, space: { select: { slug: true, name: true, color: true } } },
     }),
+    // Today's Google Calendar events (for the Cockpit timeline).
+    db.calendarEvent.findMany({ where: { start: { lt: zonedToUtc(addDays(today, 1), "00:00") }, end: { gt: zonedToUtc(today, "00:00") } }, orderBy: { start: "asc" }, select: { id: true, title: true, start: true, end: true, allDay: true, link: true, location: true } }),
   ]);
 
   // Queue: what to do now, in ADHD order — one decision at a time.
@@ -327,6 +329,7 @@ export async function getHome(scope: Prisma.TaskWhereInput) {
       space: f.task?.space ?? null,
     })),
     ...d.habits.filter((h) => h.dueToday && !h.doneToday).map((h): TimelineEntry => ({ key: `ho${h.id}`, time: null, title: h.title, note: "habit", state: "open", taskId: h.id, space: h.space })),
+    ...events.map((e): TimelineEntry => ({ key: `e${e.id}`, time: e.allDay ? null : clockOf(e.start), title: e.title, note: e.allDay ? "all day · calendar" : `until ${formatClock(clockOf(e.end))}${e.location ? ` · ${e.location}` : ""}`, state: "event", taskId: null, space: null, link: e.link })),
   ].sort((a, b) => (a.time ?? "99").localeCompare(b.time ?? "99"));
 
   const nowClock = `${String(Math.floor(now.minutes / 60)).padStart(2, "0")}:${String(now.minutes % 60).padStart(2, "0")}`;

@@ -123,60 +123,64 @@ model Column {
 
 /// Everything actionable: quest, step, task, habit, job application.
 model Task {
-  id           String    @id @default(cuid())
-  title        String
+  id            String    @id @default(cuid())
+  title         String
   /// Markdown.
-  description  String?
+  description   String?
   /// quest | step | task | habit | job
-  kind         String    @default("task")
-  boardId      String?
-  columnId     String?
-  order        Int       @default(0)
+  kind          String    @default("task")
+  boardId       String?
+  columnId      String?
+  order         Int       @default(0)
   /// Derived from the column category on every move; also set directly for steps/habits.
-  status       String    @default("todo")
+  status        String    @default("todo")
   /// low | medium | high | urgent
-  priority     String    @default("medium")
-  areaId       String?
+  priority      String    @default("medium")
+  areaId        String?
   /// Personal / Work / custom. Null only for rows created before spaces existed.
-  spaceId      String?
+  spaceId       String?
   /// Rough size in minutes; sets the default focus timer.
-  estimateMin  Int?
+  estimateMin   Int?
   /// Step → its quest. One level only (enforced in the service, like ARCNIR subtasks).
-  parentId     String?
-  startOn      DateTime? @db.Date
-  dueOn        DateTime? @db.Date
+  parentId      String?
+  startOn       DateTime? @db.Date
+  dueOn         DateTime? @db.Date
   /// "HH:MM" local time (APP_TIMEZONE). Set = "remind me at this time on dueOn".
-  dueTime      String?
+  dueTime       String?
   /// The instant the reminder fires = dueOn + dueTime in APP_TIMEZONE. Kept in sync by the
   /// service on every date/time change and repeat roll-forward; the worker polls this.
-  remindAt     DateTime?
+  remindAt      DateTime?
   /// When the reminder for the current remindAt was sent. Cleared whenever remindAt moves.
-  remindedAt   DateTime?
+  remindedAt    DateTime?
   /// Nagging (R4): pings sent for the current reminder, and when the next one is due.
   /// Cleared by Done, Snooze or Start — the only ways to make a reminder stop.
-  nagCount     Int       @default(0)
-  nagNextAt    DateTime?
+  nagCount      Int       @default(0)
+  nagNextAt     DateTime?
   /// Snoozes used on the current reminder (limited in Settings → Reminders).
-  snoozeCount  Int       @default(0)
-  completedAt  DateTime?
-  archivedAt   DateTime?
+  snoozeCount   Int       @default(0)
+  /// Google Calendar mirror of a timed task (lib/gcal.ts). Synced by the ticker.
+  gcalEventId   String?
+  gcalAccountId String?
+  gcalSyncedAt  DateTime?
+  completedAt   DateTime?
+  archivedAt    DateTime?
   /// LifeQuest `weekly_focus: true`.
-  weeklyFocus  Boolean   @default(false)
+  weeklyFocus   Boolean   @default(false)
   /// XP granted on completion (or per habit check).
-  xp           Int       @default(10)
+  xp            Int       @default(10)
   /// LifeQuest "> 💬 Ask Claude:" prompt for this step.
-  claudePrompt String?
+  claudePrompt  String?
   /// Habits only: daily | weekdays | weekly:mon,wed,fri
-  recurrence   String?
+  recurrence    String?
   /// CRM link — follow-up task or job application contact.
-  contactId    String?
+  contactId     String?
   /// Kind-specific extras (job: company, url, salary, source…). Zod-validated per kind.
-  meta         Json      @default("{}")
-  vaultId      String?   @unique
-  vaultPath    String?
-  vaultHash    String?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  meta          Json      @default("{}")
+  vaultId       String?   @unique
+  vaultPath     String?
+  vaultHash     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   board       Board?         @relation(fields: [boardId], references: [id], onDelete: SetNull)
   column      Column?        @relation(fields: [columnId], references: [id], onDelete: SetNull)
@@ -338,6 +342,42 @@ model Attachment {
   task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
+}
+
+/// A connected Google account (OAuth). Tokens never leave the server.
+model CalendarAccount {
+  id              String          @id @default(cuid())
+  email           String          @unique
+  refreshToken    String
+  accessToken     String?
+  expiresAt       DateTime?
+  /// [{ id, summary, color, selected }] from Google's calendar list.
+  calendars       Json            @default("[]")
+  /// HQ's timed tasks are written to this calendar (only one account has it set).
+  writeCalendarId String?
+  syncedAt        DateTime?
+  lastError       String?
+  createdAt       DateTime        @default(now())
+  events          CalendarEvent[]
+}
+
+/// An event pulled from Google (window: last 7 days → next 60 days).
+model CalendarEvent {
+  id         String          @id @default(cuid())
+  accountId  String
+  calendarId String
+  googleId   String
+  title      String
+  start      DateTime
+  end        DateTime
+  allDay     Boolean         @default(false)
+  location   String?
+  link       String?
+  color      String?
+  account    CalendarAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, calendarId, googleId])
+  @@index([start])
 }
 
 /// Things HQ said or heard outside the app: reminders, nags, check-ins, digests, Telegram

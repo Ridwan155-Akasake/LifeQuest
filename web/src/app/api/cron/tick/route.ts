@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { formatClock, localNow, toDbDate, weekdayOf } from "@/lib/dates";
 import { reviewDoneThisWeek } from "@/lib/review";
 import { maybeAutoImport } from "@/lib/arcnir";
+import { syncCalendars } from "@/lib/gcal";
 import { runFocusCheckins, runReminders } from "@/lib/nag";
 import { notify } from "@/lib/push";
 import { getToday } from "@/lib/work";
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
   const r = await runReminders();
   const checkins = await runFocusCheckins();
   const arcnir = await maybeAutoImport();
+  const calendar = await syncCalendars();
 
   // Morning digest, once per day at DIGEST_TIME (default 08:00) or the first tick after.
   const now = localNow();
@@ -73,5 +75,5 @@ export async function POST(req: Request) {
     }
   }
 
-  return Response.json({ ...r, checkins, arcnir, digest, review });
+  return Response.json({ ...r, checkins, arcnir, calendar, digest, review });
 }

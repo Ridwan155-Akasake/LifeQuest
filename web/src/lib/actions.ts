@@ -12,6 +12,7 @@ import { CATEGORIES, columnInput, createTaskInput, FOCUS_OUTCOMES, id, settingsI
 import { receipt } from "./nag";
 import * as tg from "./telegram";
 import * as arcnir from "./arcnir";
+import * as gcal from "./gcal";
 import * as play from "./play";
 import * as review from "./review";
 import { defaultSpaceId, getScope, saveSettings, SPACE_COOKIE } from "./scope";
@@ -279,4 +280,38 @@ export async function saveReviewAction(input: unknown): Promise<Result<{ xp: num
 /** ⭐ this week's focus on/off. */
 export async function setWeeklyFocusAction(taskId: string, on: boolean) {
   return run(() => db.task.update({ where: { id: id.parse(taskId) }, data: { weeklyFocus: z.boolean().parse(on) } }));
+}
+
+// ── Google Calendar ──────────────────────────────────────────────────────────
+
+export async function setCalendarShownAction(accountId: string, calendarId: string, shown: boolean) {
+  return run(async () => {
+    const a = await db.calendarAccount.findUniqueOrThrow({ where: { id: id.parse(accountId) }, select: { calendars: true } });
+    const cals = (a.calendars as unknown as gcal.CalInfo[]).map((c) => (c.id === calendarId ? { ...c, selected: z.boolean().parse(shown) } : c));
+    await db.calendarAccount.update({ where: { id: accountId }, data: { calendars: cals as unknown as import("@prisma/client").Prisma.InputJsonArray, syncedAt: null } });
+    await gcal.pullAccount(accountId);
+  }, ["/settings", "/calendar"]);
+}
+
+/** Which calendar HQ's timed tasks go to. Moving it re-pushes everything (old events are removed). */
+export async function setWriteCalendarAction(accountId: string, calendarId: string) {
+  return run(async () => {
+    const aid = id.parse(accountId);
+    await db.$transaction([
+      db.calendarAccount.updateMany({ where: { NOT: { id: aid } }, data: { writeCalendarId: null } }),
+      db.calendarAccount.update({ where: { id: aid }, data: { writeCalendarId: z.string().min(1).max(300).parse(calendarId) } }),
+    ]);
+    await db.$executeRaw`UPDATE "Task" SET "gcalSyncedAt" = NULL WHERE "gcalEventId" IS NOT NULL OR "dueTime" IS NOT NULL`;
+  }, ["/settings"]);
+}
+
+export async function disconnectCalendarAction(accountId: string) {
+  return run(() => gcal.disconnect(id.parse(accountId)), ["/settings", "/calendar"]);
+}
+
+export async function syncCalendarsNowAction() {
+  return run(async () => {
+    await db.calendarAccount.updateMany({ data: { syncedAt: null } });
+    await gcal.syncCalendars();
+  }, ["/settings", "/calendar", "/"]);
 }
