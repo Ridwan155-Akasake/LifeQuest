@@ -9,7 +9,7 @@ import { db } from "./db";
  * ./data/uploads → /app/uploads), named by the Attachment id; the DB keeps type and size.
  */
 
-export const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads");
+export const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(/* turbopackIgnore: true */ process.cwd(), "uploads");
 export const MAX_UPLOAD = 15 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"];
 
