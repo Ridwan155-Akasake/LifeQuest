@@ -150,6 +150,7 @@ const ITEM_TEXT: Record<string, (title: string) => string> = {
   "telegram.in": (t) => t,
   "telegram.out": (t) => t,
   alert: (t) => `Alert: ${t}`,
+  import: (t) => t,
   test: (t) => t,
 };
 const ITEM_GROUP: Record<string, FeedGroup> = { reminder: "reminders", nag: "reminders", checkin: "reminders", digest: "reminders", receipt: "telegram", "telegram.in": "telegram", "telegram.out": "telegram" };
@@ -180,7 +181,7 @@ export async function getFeed(scope: Prisma.TaskWhereInput, take = 60, before?: 
       ? db.feedItem.findMany({
           where: {
             ...(before ? { at: { lt: before } } : {}),
-            ...(group === "reminders" ? { kind: { in: ["reminder", "nag", "checkin", "digest"] } } : group === "telegram" ? { kind: { in: ["receipt", "telegram.in", "telegram.out"] } } : group === "other" ? { kind: { in: ["alert", "test"] } } : {}),
+            ...(group === "reminders" ? { kind: { in: ["reminder", "nag", "checkin", "digest"] } } : group === "telegram" ? { kind: { in: ["receipt", "telegram.in", "telegram.out"] } } : group === "other" ? { kind: { in: ["alert", "test", "import"] } } : {}),
           },
           orderBy: { at: "desc" },
           take,

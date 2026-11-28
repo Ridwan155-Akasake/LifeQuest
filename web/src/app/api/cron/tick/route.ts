@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 
 import { db } from "@/lib/db";
 import { formatClock, localNow, toDbDate } from "@/lib/dates";
+import { maybeAutoImport } from "@/lib/arcnir";
 import { runFocusCheckins, runReminders } from "@/lib/nag";
 import { notify } from "@/lib/push";
 import { getToday } from "@/lib/work";
@@ -27,6 +28,7 @@ export async function POST(req: Request) {
 
   const r = await runReminders();
   const checkins = await runFocusCheckins();
+  const arcnir = await maybeAutoImport();
 
   // Morning digest, once per day at DIGEST_TIME (default 08:00) or the first tick after.
   const now = localNow();
@@ -59,5 +61,5 @@ export async function POST(req: Request) {
     }
   }
 
-  return Response.json({ ...r, checkins, digest });
+  return Response.json({ ...r, checkins, arcnir, digest });
 }

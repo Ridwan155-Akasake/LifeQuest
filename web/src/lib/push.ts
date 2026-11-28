@@ -67,7 +67,7 @@ export async function pushToAll(payload: PushPayload): Promise<{ sent: number; f
   return { sent, failed };
 }
 
-export type FeedKind = "reminder" | "nag" | "checkin" | "digest" | "receipt" | "telegram.in" | "telegram.out" | "alert" | "test";
+export type FeedKind = "reminder" | "nag" | "checkin" | "digest" | "receipt" | "telegram.in" | "telegram.out" | "alert" | "test" | "import";
 
 export async function logFeed(item: { kind: FeedKind; title: string; body?: string | null; channel?: string; taskId?: string | null; meta?: Prisma.InputJsonObject; at?: Date }) {
   await db.feedItem.create({ data: { kind: item.kind, title: item.title.slice(0, 500), body: item.body?.slice(0, 4000) ?? null, channel: item.channel, taskId: item.taskId ?? null, meta: item.meta ?? {}, ...(item.at ? { at: item.at } : {}) } }).catch(() => {});

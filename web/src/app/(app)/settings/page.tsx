@@ -1,7 +1,9 @@
 import { PushSettings } from "@/components/notifications/push-settings";
 import { SpacesEditor, ViewPicker, WorkHoursEditor } from "@/components/settings/app-settings";
+import { ArcnirSettings } from "@/components/settings/arcnir";
 import { RemindersEditor } from "@/components/settings/reminders";
 import { TelegramSetup } from "@/components/settings/telegram-setup";
+import { arcnirConfigured, arcnirState, arcnirUsers, lastImportLabel } from "@/lib/arcnir";
 import { db } from "@/lib/db";
 import { vapidPublicKey } from "@/lib/push";
 import { getSettings } from "@/lib/scope";
@@ -16,6 +18,9 @@ export default async function SettingsPage() {
     db.space.findMany({ where: { archivedAt: null }, orderBy: [{ order: "asc" }, { createdAt: "asc" }], include: { _count: { select: { tasks: { where: { archivedAt: null } } } } } }),
     telegramConfig(),
   ]);
+  const arcnirOn = arcnirConfigured();
+  const [arc, arcUsers] = await Promise.all([arcnirState(), arcnirOn ? arcnirUsers().catch(() => []) : Promise.resolve([])]);
+  const arcUser = arc.userId ?? arcUsers.find((u) => /^ridwan/i.test(u.name))?.id ?? null;
   const digest = process.env.DIGEST_TIME || "08:00";
 
   return (
@@ -71,6 +76,11 @@ export default async function SettingsPage() {
         <h2 className="text-lg font-semibold">Reminders</h2>
         <p className="mt-1 mb-4 text-sm text-fg-muted">How hard HQ pushes when you don’t answer.</p>
         <RemindersEditor value={settings.reminders} telegram={!!tg} />
+      </section>
+
+      <section id="arcnir" className="rounded-card border border-line p-5">
+        <h2 className="mb-3 text-lg font-semibold">ARCNIR</h2>
+        <ArcnirSettings connected={arcnirOn} users={arcUsers} userId={arcUser} auto={arc.auto !== false} last={lastImportLabel(arc)} lastResult={arc.lastResult ?? null} />
       </section>
 
       <section id="telegram" className="rounded-card border border-line p-5">

@@ -1,4 +1,6 @@
+import { ArcnirImportButton } from "@/components/settings/arcnir";
 import { TaskRow } from "@/components/today/task-row";
+import { arcnirConfigured } from "@/lib/arcnir";
 import { addDays } from "@/lib/dates";
 import { getScope, inScope } from "@/lib/scope";
 import { getAllOpen, type TodayItem } from "@/lib/work";
@@ -25,6 +27,11 @@ export default async function AllTasksPage() {
       <header>
         <h1 className="font-display text-4xl font-extrabold">Plan</h1>
         <p className="mt-1 font-mono text-[11px] text-fg-faint">{items.length} open · repeating tasks show their next date</p>
+        {arcnirConfigured() && (
+          <div className="mt-3">
+            <ArcnirImportButton compact />
+          </div>
+        )}
       </header>
       {items.length === 0 && <p className="text-fg-faint">Nothing open. Add something in the box above.</p>}
       {groups

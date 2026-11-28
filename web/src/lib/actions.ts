@@ -11,6 +11,7 @@ import { todayISO, toDbDate } from "./dates";
 import { CATEGORIES, columnInput, createTaskInput, FOCUS_OUTCOMES, id, settingsInput, spaceInput, telegramInput, updateTaskInput, type Result } from "./domain";
 import { receipt } from "./nag";
 import * as tg from "./telegram";
+import * as arcnir from "./arcnir";
 import * as play from "./play";
 import { defaultSpaceId, getScope, saveSettings, SPACE_COOKIE } from "./scope";
 import * as work from "./work";
@@ -240,4 +241,21 @@ export async function focusStatusAction(sessionId: string): Promise<Result<{ end
 /** Timer length changed on the focus screen (5 / 15 / 25 / 45 min, or +5). */
 export async function setFocusLengthAction(sessionId: string, minutes: number) {
   return run(() => db.focusSession.update({ where: { id: id.parse(sessionId) }, data: { plannedMin: z.number().int().min(1).max(240).parse(minutes) } }), []);
+}
+
+// ── ARCNIR import ────────────────────────────────────────────────────────────
+
+export async function importArcnirAction(): Promise<Result<{ created: number; updated: number; closed: number; total: number }>> {
+  await requireOwner();
+  try {
+    const data = await arcnir.importArcnir();
+    revalidatePath("/", "layout");
+    return { ok: true, data };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Import failed" };
+  }
+}
+
+export async function saveArcnirAction(input: unknown) {
+  return run(() => arcnir.saveArcnirState(z.object({ userId: z.string().min(1).max(64).optional(), auto: z.boolean().optional() }).parse(input)), ["/settings"]);
 }
