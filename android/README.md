@@ -31,11 +31,14 @@ the app picker for the focus lock, a **Test alarm** and **Sync alarms now**.
 
 ## Build (Windows)
 
-Java and the SDK come from Android Studio. Java on this PC chokes on the space in
-"Ridwan Sharif", so builds use a space-free temp folder:
+The SDK comes from Android Studio; Java is **Amazon Corretto 21** (already this PC's `JAVA_HOME`).
+Don't use Android Studio's bundled Java: since Rabbit 2 (2026.2) it is Java 25, and Gradle 8.7
+only runs on Java ≤ 21. If you open this project in Android Studio, set
+Settings → Build Tools → Gradle → **Gradle JDK = JAVA_HOME (Corretto 21)**.
+Java on this PC chokes on the space in "Ridwan Sharif", so builds use a space-free temp folder:
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+$env:JAVA_HOME = "C:\Program Files\Amazon Corretto\jdk21.0.8_9"
 $t = "C:\Users\Public\hq-gradle-tmp"; $env:TEMP = $t; $env:TMP = $t
 $env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=$t -Djava.io.tmpdir=$t"
 .\gradlew.bat assembleRelease          # → app/build/outputs/apk/release/app-release.apk
