@@ -107,7 +107,7 @@ export function BossCard({ boss, tone = "base", compact }: { boss: Boss; tone?: 
         <span className={cn("text-[11px] tracking-wider", q ? "font-pixel text-q-pink" : "font-mono text-stop")}>
           BOSS · {boss.daysOverdue} DAY{boss.daysOverdue === 1 ? "" : "S"} OVERDUE
         </span>
-        <span className={cn("font-bold leading-snug", q ? "text-base" : "font-display text-lg")}>{boss.title}</span>
+        <span className={cn("font-bold leading-snug", q ? "text-[16px]" : "font-display text-lg")}>{boss.title}</span>
         <span className="flex items-center gap-2">
           <SpaceTag space={boss.space} />
           <span className="h-2 flex-1 overflow-hidden rounded-full bg-base/60" role="progressbar" aria-label="Boss health" aria-valuenow={hp} aria-valuemin={0} aria-valuemax={100}>

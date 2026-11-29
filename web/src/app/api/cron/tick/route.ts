@@ -5,7 +5,7 @@ import { formatClock, localNow, toDbDate, weekdayOf } from "@/lib/dates";
 import { reviewDoneThisWeek } from "@/lib/review";
 import { maybeAutoImport } from "@/lib/arcnir";
 import { syncCalendars } from "@/lib/gcal";
-import { runFocusCheckins, runReminders } from "@/lib/nag";
+import { runFocusCheckins, runHeadsUps, runReminders } from "@/lib/nag";
 import { notify } from "@/lib/push";
 import { getToday } from "@/lib/work";
 
@@ -28,6 +28,7 @@ function authorized(req: Request): boolean {
 export async function POST(req: Request) {
   if (!authorized(req)) return new Response("Forbidden", { status: 403 });
 
+  const headsUps = await runHeadsUps();
   const r = await runReminders();
   const checkins = await runFocusCheckins();
   const arcnir = await maybeAutoImport();
@@ -75,5 +76,5 @@ export async function POST(req: Request) {
     }
   }
 
-  return Response.json({ ...r, checkins, arcnir, calendar, digest, review });
+  return Response.json({ ...r, headsUps, checkins, arcnir, calendar, digest, review });
 }

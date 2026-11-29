@@ -39,10 +39,10 @@ export function Progress({ done, total }: { done: number; total: number }) {
   const pct = total ? Math.round((done / total) * 100) : 0;
   return (
     <div className="flex items-center gap-2" title={`${done} of ${total} steps`}>
-      <div className="h-1 flex-1 overflow-hidden rounded-full bg-line">
-        <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${pct}%` }} />
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line-strong">
+        <div className={cn("h-full rounded-full transition-[width]", done >= total ? "bg-live" : "bg-accent")} style={{ width: `${pct}%` }} />
       </div>
-      <span className="font-mono text-[10px] text-fg-faint">
+      <span className="font-mono text-[11px] font-semibold text-fg-muted">
         {done}/{total}
       </span>
     </div>

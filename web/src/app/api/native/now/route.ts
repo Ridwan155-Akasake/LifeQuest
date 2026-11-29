@@ -2,7 +2,7 @@ import { isOwner } from "@/lib/auth";
 import { getHome } from "@/lib/play";
 import { getScope, inScope } from "@/lib/scope";
 
-/** GET /api/native/now — the Android widget: your NOW task, level and streak. */
+/** GET /api/native/now — the Android widgets: your NOW task, the next few, level and streak. */
 export const dynamic = "force-dynamic";
 
 export async function GET() {
@@ -14,5 +14,7 @@ export async function GET() {
     level: home.player.level,
     streak: home.player.streak,
     counts: home.counts,
+    // Today widget: the next few, in Now order.
+    list: home.queue.slice(0, 6).map((q) => ({ id: q.id, title: q.title, reason: q.reason, kind: q.kind })),
   });
 }

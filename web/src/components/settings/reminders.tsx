@@ -38,6 +38,17 @@ export function RemindersEditor({ value, telegram }: { value: Settings["reminder
           <span className="block text-sm text-fg-muted">A reminder repeats until you tap Done, Start or Snooze on it. It gives up after about 2 hours.</span>
         </span>
       </label>
+      <label className="flex flex-col gap-1">
+        <span className="font-semibold">Heads-up before timed tasks</span>
+        <span className="text-sm text-fg-muted">“In 15 min: dentist — wrap up what you’re doing.” Time to switch over. Each task can change this in its Details.</span>
+        <select value={r.headsUpMin} onChange={(e) => save({ ...r, headsUpMin: Number(e.target.value) })} className={cn(field, "mt-1 w-fit")}>
+          {[0, 5, 10, 15, 30, 60].map((n) => (
+            <option key={n} value={n}>
+              {n === 0 ? "Off" : `${n} min before`}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <div className={cn("grid grid-cols-1 gap-4 sm:grid-cols-3", !r.nag && "pointer-events-none opacity-40")}>
         <label className="flex flex-col gap-1">

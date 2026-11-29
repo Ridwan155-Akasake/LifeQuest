@@ -13,6 +13,14 @@ export type HQNative = {
   syncNow(): void;
   dictate(): void;
   testAlarm(): void;
+  /** v1.1+: full-phone lockdown during focus (everything except the allow list). */
+  setLockdown?(on: boolean): void;
+  /** v1.1+: JSON array of package names always allowed during lockdown. */
+  setAllowed?(json: string): void;
+  /** v1.1+: JSON [{pkg,label,allowed}] incl. the always-allowed system ones (locked: true). */
+  allowApps?(): string;
+  /** v1.1+: ask the launcher to add a widget (now | today | quick). false = launcher can't. */
+  pinWidget?(name: string): boolean;
 };
 
 export const native = (): HQNative | null => (typeof window !== "undefined" ? ((window as unknown as { HQNative?: HQNative }).HQNative ?? null) : null);

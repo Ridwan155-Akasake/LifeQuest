@@ -38,6 +38,26 @@ export const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 export const recurrence = z.string().regex(RECURRENCE_RE, "Unknown repeat rule");
 export const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM (24h)");
 
+/** How much brain a task takes; the Now screen matches it to how you feel. */
+export const ENERGIES = ["low", "medium", "high"] as const;
+export type Energy = (typeof ENERGIES)[number];
+export const ENERGY_LABEL: Record<Energy, string> = { low: "Low energy", medium: "Some energy", high: "High energy" };
+
+const shortText = (max: number) => z.string().trim().max(max).nullable().optional().transform((v) => (v === "" ? null : v));
+
+/** The details panel (capture ⌄ / task page): ADHD helpers on top of the basics. */
+export const detailsInput = z.object({
+  description: shortText(20_000),
+  firstStep: shortText(300),
+  why: shortText(1000),
+  needs: shortText(1000),
+  reward: shortText(300),
+  energy: z.enum(ENERGIES).nullable().optional(),
+  estimateMin: z.number().int().min(1).max(600).nullable().optional(),
+  headsUpMin: z.number().int().min(0).max(240).nullable().optional(),
+});
+export type DetailsInput = z.input<typeof detailsInput>;
+
 export const createTaskInput = z.object({
   title: z.string().trim().min(1, "Give it a title").max(200),
   kind: z.enum(TASK_KINDS).default("task"),
@@ -67,6 +87,12 @@ export const updateTaskInput = z.object({
   xp: z.number().int().min(0).max(1000).optional(),
   spaceId: id.nullable().optional(),
   estimateMin: z.number().int().min(1).max(600).nullable().optional(),
+  firstStep: shortText(300),
+  why: shortText(1000),
+  needs: shortText(1000),
+  reward: shortText(300),
+  energy: z.enum(ENERGIES).nullable().optional(),
+  headsUpMin: z.number().int().min(0).max(240).nullable().optional(),
 });
 export type UpdateTaskInput = z.input<typeof updateTaskInput>;
 
@@ -90,6 +116,24 @@ export const VIEW_LABEL: Record<View, { name: string; blurb: string }> = {
   cockpit: { name: "Cockpit", blurb: "Your day as a timeline with a live feed. Calm and informative." },
 };
 
+/** One custom key phrase: when `phrase` appears in a capture, apply `set`. */
+export const phraseInput = z.object({
+  phrase: z.string().trim().toLowerCase().min(2).max(40),
+  /** Take the phrase out of the title (e.g. "focus now"), or leave it (e.g. "gym"). */
+  remove: z.boolean().default(false),
+  set: z.object({
+    space: z.string().regex(/^[a-z0-9-]{1,40}$/).optional(),
+    priority: z.enum(["high", "urgent"]).optional(),
+    energy: z.enum(ENERGIES).optional(),
+    estimateMin: z.number().int().min(1).max(600).optional(),
+    /** Start the focus timer on it right away. */
+    startNow: z.boolean().optional(),
+    /** Add these steps (a checklist template). */
+    steps: z.array(z.string().trim().min(1).max(200)).max(30).optional(),
+  }),
+});
+export type Phrase = z.infer<typeof phraseInput>;
+
 export const settingsInput = z.object({
   view: z.enum(VIEWS),
   sound: z.boolean(),
@@ -112,14 +156,33 @@ export const settingsInput = z.object({
     quietEnd: clock,
     /** Send a ✅ to Telegram every time something is finished. */
     receipts: z.boolean(),
+    /** Transition warning before a timed task ("leave in 15 min"). 0 = off. Per task overrides. */
+    headsUpMin: z.number().int().min(0).max(240).default(15),
   }),
+  /** Your own key phrases for capture: a word in the text sets these (see lib/capture.ts). */
+  phrases: z.array(phraseInput).max(50).default([]),
+  /** Reward menu: picked from after a focus session or a finished task. */
+  rewards: z.array(z.string().trim().min(1).max(80)).max(30).default([]),
+  /** Miss one day in any 7 without losing the streak. */
+  streakFreeze: z.boolean().default(true),
+  /** Android app: block every app except an allow list during focus (experimental). */
+  lockdown: z.boolean().default(false),
 });
 export type Settings = z.infer<typeof settingsInput>;
 export const DEFAULT_SETTINGS: Settings = {
   view: "hybrid",
   sound: true,
   workHours: { start: "09:00", end: "18:00", days: [1, 2, 3, 4, 5] },
-  reminders: { nag: true, everyMin: 5, telegramAfter: 3, maxSnoozes: 3, quietStart: "22:00", quietEnd: "07:00", receipts: true },
+  reminders: { nag: true, everyMin: 5, telegramAfter: 3, maxSnoozes: 3, quietStart: "22:00", quietEnd: "07:00", receipts: true, headsUpMin: 15 },
+  phrases: [
+    { phrase: "call", remove: false, set: { energy: "low", estimateMin: 10 } },
+    { phrase: "email", remove: false, set: { energy: "low", estimateMin: 15 } },
+    { phrase: "gym", remove: false, set: { energy: "high", estimateMin: 60 } },
+    { phrase: "focus now", remove: true, set: { startNow: true } },
+  ],
+  rewards: ["A snack you like", "10 min of a game", "A short walk outside", "One YouTube video", "Coffee or tea break", "Text a friend"],
+  streakFreeze: true,
+  lockdown: false,
 };
 
 /** A reminder stops nagging after this many pings even if never answered (≈2h at 5 min). */

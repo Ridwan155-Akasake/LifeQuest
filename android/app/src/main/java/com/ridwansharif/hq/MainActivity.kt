@@ -249,6 +249,42 @@ class Bridge(private val a: MainActivity) {
         Focus.setBlocked(c, (0 until arr.length()).map { arr.getString(it) }.toSet())
     }
 
+    @JavascriptInterface fun setLockdown(on: Boolean) = Focus.setLockdown(c, on)
+
+    @JavascriptInterface fun setAllowed(json: String) {
+        val arr = JSONArray(json)
+        Focus.setAllowed(c, (0 until arr.length()).map { arr.getString(it) }.toSet())
+    }
+
+    /** Apps for the lockdown allow list; the always-allowed system ones come back locked. */
+    @JavascriptInterface fun allowApps(): String {
+        val pm = c.packageManager
+        val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val allowed = Focus.allowed(c)
+        val safe = Focus.alwaysAllowed(c)
+        val out = JSONArray()
+        pm.queryIntentActivities(main, 0)
+            .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+            .distinctBy { it.first }
+            .filter { it.first != c.packageName }
+            .sortedBy { it.second.lowercase() }
+            .forEach { (p, l) -> out.put(JSONObject().put("pkg", p).put("label", l).put("allowed", p in allowed || p in safe).put("locked", p in safe)) }
+        return out.toString()
+    }
+
+    /** Ask the launcher to put a widget on the home screen: now | today | quick. */
+    @JavascriptInterface fun pinWidget(name: String): Boolean {
+        val m = android.appwidget.AppWidgetManager.getInstance(c)
+        if (!m.isRequestPinAppWidgetSupported) return false
+        val cls = when (name) {
+            "today" -> TodayWidget::class.java
+            "quick" -> QuickWidget::class.java
+            else -> NowWidget::class.java
+        }
+        SyncWorker.now(c)
+        return m.requestPinAppWidget(android.content.ComponentName(c, cls), null, null)
+    }
+
     @JavascriptInterface fun syncNow() = SyncWorker.now(c)
 
     @JavascriptInterface fun dictate() = a.runOnUiThread { a.startDictation() }

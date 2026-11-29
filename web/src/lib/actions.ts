@@ -8,13 +8,16 @@ import { z } from "zod";
 import { requireOwner } from "./auth";
 import { db } from "./db";
 import { todayISO, toDbDate } from "./dates";
-import { CATEGORIES, columnInput, createTaskInput, FOCUS_OUTCOMES, id, settingsInput, spaceInput, telegramInput, updateTaskInput, type Result } from "./domain";
+import { CATEGORIES, columnInput, createTaskInput, detailsInput, ENERGIES, FOCUS_OUTCOMES, id, settingsInput, spaceInput, telegramInput, updateTaskInput, type Result } from "./domain";
 import { receipt } from "./nag";
 import * as tg from "./telegram";
 import * as arcnir from "./arcnir";
 import * as gcal from "./gcal";
 import * as play from "./play";
 import * as review from "./review";
+import * as routines from "./routines";
+import * as clips from "./clips";
+import * as energy from "./energy";
 import { defaultSpaceId, getScope, saveSettings, SPACE_COOKIE } from "./scope";
 import * as work from "./work";
 
@@ -59,28 +62,38 @@ export async function setStepDoneAction(stepId: string, done: boolean) {
  * Complete / reopen any task. For a repeating task, `nextDue` says where it rolled to.
  * Also returns XP gained and the player's level afterwards, for the reward screen.
  */
-export async function setTaskDoneAction(taskId: string, done: boolean): Promise<Result<work.DoneResult & { player: play.Player }>> {
+export async function setTaskDoneAction(taskId: string, done: boolean): Promise<Result<work.DoneResult & { player: play.Player; reward: string | null }>> {
   await requireOwner();
   try {
     const tid = id.parse(taskId);
-    const before = await db.task.findUnique({ where: { id: tid }, select: { title: true, kind: true, status: true, space: { select: { name: true } } } });
+    const before = await db.task.findUnique({ where: { id: tid }, select: { title: true, kind: true, status: true, reward: true, space: { select: { name: true } } } });
     const res = await work.setTaskDone(tid, z.boolean().parse(done));
     const player = await play.getPlayer();
     // ✅ to Telegram after the response, so a slow Telegram never slows the tap. Steps don't send one.
     if (done && before && before.status !== "done" && before.kind !== "step") after(() => receipt({ title: before.title, xp: res.xp, boss: res.boss, space: before.space?.name, taskId: tid }));
     revalidatePath("/", "layout");
-    return { ok: true, data: { ...res, player } };
+    return { ok: true, data: { ...res, player, reward: done ? (before?.reward ?? null) : null } };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Something went wrong" };
   }
 }
 
-/** Quick capture box: one line of text → task (lib/capture.ts syntax). */
-export async function quickCaptureAction(text: string) {
-  return run(async () => {
+/**
+ * Quick capture box: one line of text → task (lib/capture.ts syntax), plus the optional
+ * details panel. Returns the new task so the box can start a focus timer on it ("now!").
+ */
+export async function quickCaptureAction(text: string, details?: unknown): Promise<Result<{ id: string; title: string; estimateMin: number | null; startNow: boolean; steps: number }>> {
+  await requireOwner();
+  try {
     const scope = await getScope();
-    return work.quickCapture(z.string().trim().min(1, "Type something first").max(300).parse(text), { spaceId: defaultSpaceId(scope), spaces: scope.spaces });
-  });
+    const extra = details ? detailsInput.extend({ steps: z.array(z.string().trim().min(1).max(200)).max(30).optional() }).parse(details) : {};
+    const data = await work.quickCapture(z.string().trim().min(1, "Type something first").max(1500).parse(text), { spaceId: defaultSpaceId(scope), spaces: scope.spaces, phrases: scope.settings.phrases }, extra);
+    revalidatePath("/", "layout");
+    return { ok: true, data };
+  } catch (e) {
+    if (e instanceof z.ZodError) return { ok: false, error: e.issues[0]?.message ?? "Invalid input" };
+    return { ok: false, error: e instanceof Error ? e.message : "Something went wrong" };
+  }
 }
 
 export async function setHabitCheckedAction(habitId: string, checked: boolean): Promise<Result<{ xp: number; player: play.Player }>> {
@@ -129,7 +142,13 @@ export async function setActiveSpaceAction(slug: string) {
 }
 
 export async function saveSettingsAction(patch: unknown) {
-  return run(() => saveSettings(settingsInput.partial().parse(patch)));
+  return run(() => {
+    // .partial() still fills defaults for keys you didn't send (zod 4) — keep only the sent
+    // keys, or saving "view" would reset your phrases and rewards to the defaults.
+    const parsed = settingsInput.partial().parse(patch) as Record<string, unknown>;
+    const sent = Object.keys((patch as object | null) ?? {});
+    return saveSettings(Object.fromEntries(Object.entries(parsed).filter(([k]) => sent.includes(k))));
+  });
 }
 
 export async function createSpaceAction(input: unknown) {
@@ -187,8 +206,8 @@ export async function endFocusAction(sessionId: string, outcome: string): Promis
 export async function addStepsAction(taskId: string, titles: string[]) {
   return run(async () => {
     const parentId = id.parse(taskId);
-    const list = z.array(z.string().trim().min(1).max(200)).min(1).max(10).parse(titles);
-    for (const title of list) await work.createTask({ title, kind: "step", parentId, priority: "medium" });
+    const list = z.array(z.string().trim().min(1).max(200)).min(1).max(30).parse(titles);
+    await work.addSteps(parentId, list);
   });
 }
 
@@ -314,4 +333,61 @@ export async function syncCalendarsNowAction() {
     await db.calendarAccount.updateMany({ data: { syncedAt: null } });
     await gcal.syncCalendars();
   }, ["/settings", "/calendar", "/"]);
+}
+
+// ── ADHD round: routines, clipboard, energy ─────────────────────────────────
+
+const routineText = z.array(z.string().trim().min(1).max(200)).max(40);
+
+export async function createRoutineAction(input: unknown) {
+  return run(async () => {
+    const v = z.object({ name: z.string().trim().min(1, "Name the routine").max(60), emoji: z.string().max(8).nullable().optional(), items: routineText }).parse(input);
+    await routines.createRoutine(v.name, v.emoji ?? null, v.items);
+  }, ["/routines"]);
+}
+
+export async function updateRoutineAction(routineId: string, input: unknown) {
+  return run(async () => {
+    const v = z.object({ name: z.string().trim().min(1).max(60).optional(), emoji: z.string().max(8).nullable().optional(), items: routineText.optional() }).parse(input);
+    await routines.updateRoutine(id.parse(routineId), { name: v.name, emoji: v.emoji, texts: v.items });
+  }, ["/routines"]);
+}
+
+export async function archiveRoutineAction(routineId: string) {
+  return run(() => routines.archiveRoutine(id.parse(routineId)), ["/routines"]);
+}
+
+export async function resetRoutineAction(routineId: string) {
+  return run(() => routines.resetRoutine(id.parse(routineId)), ["/routines"]);
+}
+
+export async function addStarterRoutinesAction() {
+  return run(() => routines.addStarters(), ["/routines"]);
+}
+
+export async function tickRoutineAction(routineId: string, itemId: string, on: boolean): Promise<Result<{ xp: number; done: boolean; player: play.Player }>> {
+  await requireOwner();
+  try {
+    const res = await routines.tickRoutine(id.parse(routineId), z.string().min(1).max(20).parse(itemId), z.boolean().parse(on));
+    revalidatePath("/", "layout");
+    return { ok: true, data: { ...res, player: await play.getPlayer() } };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Something went wrong" };
+  }
+}
+
+export async function addClipAction(text: string) {
+  return run(() => clips.addClip(z.string().trim().min(1, "Nothing to save").max(clips.CLIP_MAX).parse(text)), ["/clipboard"]);
+}
+
+export async function pinClipAction(clipId: string, pinned: boolean) {
+  return run(() => clips.pinClip(id.parse(clipId), z.boolean().parse(pinned)), ["/clipboard"]);
+}
+
+export async function deleteClipAction(clipId: string) {
+  return run(() => clips.deleteClip(id.parse(clipId)), ["/clipboard"]);
+}
+
+export async function setEnergyAction(level: string | null) {
+  return run(() => energy.setEnergy(level === null ? null : z.enum(ENERGIES).parse(level)));
 }

@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import type { Home, NowItem } from "@/lib/play";
 import { usePlay } from "@/components/play/play-provider";
 import { PlayerBar } from "@/components/play/player-bar";
+import { EnergyPicker, RoutineStrip, WaitingCard } from "./now-extras";
 import { BossCard, HabitStrip, SpaceTag, StepList } from "./shared";
 
 const SKIP_KEY = "hq_skipped";
@@ -61,6 +62,8 @@ export function HybridView({ home }: { home: Home }) {
     <div className="mx-auto mt-4 grid max-w-5xl grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="flex min-w-0 flex-col gap-6">
         <PlayerBar p={home.player} />
+        <EnergyPicker energy={home.energy} />
+        {home.waiting && <WaitingCard waiting={home.waiting} />}
 
         {now ? (
           <section aria-labelledby="now-title" className="flex flex-col">
@@ -74,6 +77,7 @@ export function HybridView({ home }: { home: Home }) {
               <SpaceTag space={now.space} />
               {now.context && <span className="truncate">{now.context}</span>}
               {now.estimateMin && <span className="font-mono text-xs">~{now.estimateMin} min</span>}
+              {now.energy && <span className="font-mono text-xs">{now.energy === "low" ? "🪫 easy" : now.energy === "high" ? "⚡ hard" : "🔋 medium"}</span>}
               {now.steps.length > 0 && (
                 <span className="font-mono text-xs">
                   {now.steps.filter((s) => s.done).length}/{now.steps.length} steps
@@ -85,6 +89,13 @@ export function HybridView({ home }: { home: Home }) {
                 </Link>
               )}
             </div>
+
+            {now.firstStep && (
+              <p className="mt-4 rounded-btn border border-accent/30 bg-accent/5 px-3 py-2 text-sm">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-accent">👣 Just do this first: </span>
+                <b>{now.firstStep}</b>
+              </p>
+            )}
 
             <button
               type="button"
@@ -159,6 +170,7 @@ export function HybridView({ home }: { home: Home }) {
             )}
           </section>
         )}
+        <RoutineStrip routines={home.routines} />
         <HabitStrip habits={home.habits} />
         {home.done.length > 0 && (
           <section>

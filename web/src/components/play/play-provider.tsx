@@ -17,7 +17,7 @@ import type { Player } from "@/lib/play";
 export type PlayTask = { id: string; title: string; kind: "task" | "habit" | "step"; estimateMin?: number | null; steps?: { id: string; title: string; done: boolean }[] };
 
 type Focus = { sessionId: string; task: PlayTask; plannedMin: number; startedAt: number; endsAt: number };
-type Reward = { title: string; xp: number; boss: boolean; nextDue?: string; focusMin?: number; player: Player | null; levelUp: boolean };
+type Reward = { title: string; xp: number; boss: boolean; nextDue?: string; focusMin?: number; player: Player | null; levelUp: boolean; treat?: string | null };
 
 type Ctx = {
   start: (task: PlayTask) => void;
@@ -66,7 +66,7 @@ const buzz = (p: number[]) => {
   }
 };
 
-export function PlayProvider({ children, sound, level }: { children: React.ReactNode; sound: boolean; level: number }) {
+export function PlayProvider({ children, sound, level, rewards = [] }: { children: React.ReactNode; sound: boolean; level: number; rewards?: string[] }) {
   const [focus, setFocus] = useState<Focus | null>(null);
   const [reward, setReward] = useState<Reward | null>(null);
   const [error, setError] = useState("");
@@ -189,8 +189,8 @@ export function PlayProvider({ children, sound, level }: { children: React.React
         setError(res.error);
         return false;
       }
-      const d = res.data as { xp: number; boss?: boolean; nextDue?: string; player: Player };
-      showReward({ title: task.title, xp: d.xp, boss: !!d.boss, nextDue: d.nextDue, focusMin, player: d.player });
+      const d = res.data as { xp: number; boss?: boolean; nextDue?: string; player: Player; reward?: string | null };
+      showReward({ title: task.title, xp: d.xp, boss: !!d.boss, nextDue: d.nextDue, focusMin, player: d.player, treat: d.reward });
       return true;
     },
     [showReward],
@@ -262,6 +262,8 @@ export function PlayProvider({ children, sound, level }: { children: React.React
           <div className="relative mt-6 h-[220px] w-[220px] shrink-0">
             <svg width="220" height="220" viewBox="0 0 220 220" className="-rotate-90" aria-hidden>
               <circle cx="110" cy="110" r={R} fill="none" className="stroke-surface-2" strokeWidth="12" />
+              {/* Shrinking disk: the time left, as an area you can see getting smaller. */}
+              <circle cx="110" cy="110" r={R / 2 - 4} fill="none" className={left === 0 ? "stroke-live/0" : "stroke-accent/25"} strokeWidth={R - 8} strokeDasharray={Math.PI * (R - 8)} strokeDashoffset={Math.PI * (R - 8) * frac} style={{ transition: "stroke-dashoffset 1s linear" }} />
               <circle cx="110" cy="110" r={R} fill="none" className={left === 0 ? "stroke-live" : "stroke-accent"} strokeWidth="12" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * frac} style={{ transition: "stroke-dashoffset 1s linear" }} />
             </svg>
             <div className="absolute inset-0 grid place-items-center">
@@ -299,7 +301,7 @@ export function PlayProvider({ children, sound, level }: { children: React.React
         </div>
       )}
 
-      {reward && <RewardScreen r={reward} onClose={() => setReward(null)} />}
+      {reward && <RewardScreen r={reward} menu={rewards} onClose={() => setReward(null)} />}
     </PlayCtx.Provider>
   );
 }
@@ -335,7 +337,10 @@ function FocusSteps({ steps }: { steps: { id: string; title: string; done: boole
 
 const SPARKS = Array.from({ length: 16 }, (_, i) => ({ a: (i / 16) * 360, d: 70 + ((i * 37) % 60) }));
 
-function RewardScreen({ r, onClose }: { r: Reward; onClose: () => void }) {
+function RewardScreen({ r, menu, onClose }: { r: Reward; menu: string[]; onClose: () => void }) {
+  // Reward menu: the task's own treat first, then 3 from your menu (shuffled = a little surprise).
+  const [picks] = useState(() => [...menu].sort(() => Math.random() - 0.5).slice(0, 3));
+  const [chosen, setChosen] = useState<string | null>(null);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
@@ -372,7 +377,32 @@ function RewardScreen({ r, onClose }: { r: Reward; onClose: () => void }) {
           <div className="mt-1 h-2 overflow-hidden rounded-full bg-surface-2">
             <div className="xp-fill h-full rounded-full transition-[width] duration-700" style={{ width: `${Math.round((p.intoLevel / p.levelSpan) * 100)}%` }} />
           </div>
-          <p className="mt-2 font-mono text-[11px] text-accent">🔥 {p.streak}-day streak</p>
+          <p className="mt-2 font-mono text-[11px] text-accent">🔥 {p.streak}-day streak{p.frozen.length ? ` · 🧊 freeze covered ${p.frozen[0]}` : ""}</p>
+        </div>
+      )}
+      {(r.treat || picks.length > 0) && (
+        <div className="mt-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+          {chosen ? (
+            <p className="animate-rise rounded-card border border-live/40 bg-live/10 px-4 py-3 text-live">
+              🍬 Enjoy: <b>{chosen}</b>. You earned it.
+            </p>
+          ) : (
+            <>
+              <p className="font-mono text-[11px] uppercase tracking-wider text-fg-muted">{r.treat ? "Your reward" : "Pick a reward"}</p>
+              <div className="mt-2 flex flex-wrap justify-center gap-2">
+                {r.treat && (
+                  <button type="button" onClick={() => setChosen(r.treat!)} className="rounded-full border border-accent bg-accent/15 px-4 py-2 text-sm font-semibold text-accent">
+                    🍬 {r.treat}
+                  </button>
+                )}
+                {picks.map((m) => (
+                  <button key={m} type="button" onClick={() => setChosen(m)} className="rounded-full border border-line-strong px-3 py-1.5 text-sm text-fg-muted hover:border-accent hover:text-fg">
+                    {m}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       )}
       <button type="button" autoFocus onClick={onClose} className="mt-8 w-full max-w-xs rounded-card bg-accent py-3.5 font-display text-lg font-extrabold text-ink">

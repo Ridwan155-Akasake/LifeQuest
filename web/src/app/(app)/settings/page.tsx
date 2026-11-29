@@ -1,5 +1,6 @@
 import { PushSettings } from "@/components/notifications/push-settings";
 import { SpacesEditor, ViewPicker, WorkHoursEditor } from "@/components/settings/app-settings";
+import { PhrasesEditor, RewardsEditor, Toggle } from "@/components/settings/adhd-settings";
 import { AndroidApp } from "@/components/settings/android-app";
 import { ArcnirSettings } from "@/components/settings/arcnir";
 import { CalendarSettings } from "@/components/settings/calendar";
@@ -85,6 +86,21 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <RemindersEditor value={settings.reminders} telegram={!!tg} />
       </section>
 
+      <section id="phrases" className="rounded-card border border-line p-5">
+        <h2 className="mb-3 text-lg font-semibold">Key phrases</h2>
+        <PhrasesEditor value={settings.phrases} spaces={spaces.map((s) => ({ slug: s.slug, name: s.name }))} />
+      </section>
+
+      <section id="rewards" className="rounded-card border border-line p-5">
+        <h2 className="mb-3 text-lg font-semibold">Reward menu</h2>
+        <RewardsEditor value={settings.rewards} />
+      </section>
+
+      <section className="rounded-card border border-line p-5">
+        <h2 className="mb-3 text-lg font-semibold">Streak</h2>
+        <Toggle k="streakFreeze" value={settings.streakFreeze} title="Streak freeze" body="Miss one day in any seven and the streak survives (🧊). One bad day shouldn’t wipe weeks of effort." />
+      </section>
+
       <section id="arcnir" className="rounded-card border border-line p-5">
         <h2 className="mb-3 text-lg font-semibold">ARCNIR</h2>
         <ArcnirSettings connected={arcnirOn} users={arcUsers} userId={arcUser} auto={arc.auto !== false} last={lastImportLabel(arc)} lastResult={arc.lastResult ?? null} />
@@ -106,7 +122,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       <section id="android" className="rounded-card border border-line p-5">
         <h2 className="mb-3 text-lg font-semibold">Android app</h2>
-        <AndroidApp />
+        <AndroidApp lockdown={settings.lockdown} />
       </section>
 
       <section className="rounded-card border border-line p-5">

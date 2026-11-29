@@ -12,7 +12,14 @@ const TABS = [
   { href: "/me", label: "Me", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8a7 7 0 0 1 14 0" },
 ];
 
-const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+/** Board icons: Quests = a scroll, job hunt = a briefcase, anything else = a board. */
+const BOARD_ICON: Record<string, string> = {
+  quests: "M8 4h10a2 2 0 0 1 2 2v1h-3M8 4a2 2 0 0 0-2 2v12a2 2 0 0 1-2 2h11a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2M4 20a2 2 0 0 1-2-2v-1h4M10 9h4m-4 4h4",
+  "job-hunt": "M4 8h16v11H4zM9 8V5h6v3M4 13h16",
+  default: "M4 4h16v16H4zM10 4v16",
+};
+
+const isActive =(path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
 function Icon({ d }: { d: string }) {
   return (
@@ -60,8 +67,10 @@ export function SideNav({ boards }: { boards: { slug: string; name: string }[] }
     <nav aria-label="Main" className="flex flex-col gap-1">
       {TABS.map((t) => item(t.href, t.label, t.icon))}
       {item("/calendar", "Calendar", "M4 5h16v15H4zM4 9h16M8 3v4m8-4v4")}
+      {item("/routines", "Routines", "M9 6h11M9 12h11M9 18h11M4 5.5l1 1 2-2M4 11.5l1 1 2-2M4 17.5l1 1 2-2")}
+      {item("/clipboard", "Clipboard", "M9 4h6v3H9zM7 5H5v16h14V5h-2M8 12h8M8 16h5")}
       <p className="px-3 pt-5 pb-1 font-mono text-[10px] uppercase tracking-widest text-fg-faint">Boards</p>
-      {boards.map((b) => item(`/board/${b.slug}`, b.name))}
+      {boards.map((b) => item(`/board/${b.slug}`, b.name, BOARD_ICON[b.slug] ?? BOARD_ICON.default))}
       <p className="px-3 pt-5 pb-1 font-mono text-[10px] uppercase tracking-widest text-fg-faint">Look back</p>
       {item("/review", "Weekly review", "M4 5h16v15H4zM4 9h16M9 3v4m6-4v4m-6 7 2 2 4-4")}
       <div className="pt-4">{item("/settings", "Settings", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14.5 3h-5l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z")}</div>

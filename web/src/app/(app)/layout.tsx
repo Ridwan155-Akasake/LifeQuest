@@ -8,6 +8,7 @@ import { reviewDoneThisWeek } from "@/lib/review";
 import { getScope } from "@/lib/scope";
 import { listBoards } from "@/lib/work";
 import { CaptureBar } from "@/components/capture/capture-bar";
+import { MiniWindowButton } from "@/components/mini/mini-view";
 import { PlayProvider } from "@/components/play/play-provider";
 import { SideNav, TabBar } from "@/components/shell/nav";
 import { SpaceSwitcher } from "@/components/shell/space-switcher";
@@ -26,7 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const resting = scope.resting.map(({ slug, name, color }) => ({ slug, name, color }));
 
   return (
-    <PlayProvider sound={scope.settings.sound} level={player.level}>
+    <PlayProvider sound={scope.settings.sound} level={player.level} rewards={scope.settings.rewards}>
       <div className="flex min-h-dvh flex-col md:flex-row">
         <aside className="hidden border-r border-line bg-base-2 md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:px-3 md:py-5">
           <Link href="/" className="px-3 pb-6 font-display text-xl font-extrabold tracking-tight">
@@ -34,7 +35,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
           {/* Simple-tracker scope: the job-hunt board is parked (data kept, just not in the menu). */}
           <SideNav boards={boards.filter((b) => b.kind !== "jobs")} />
-          <form action={logoutAction} className="mt-auto px-3">
+          <MiniWindowButton className="mt-auto mb-3 rounded-btn border border-line px-3 py-2 text-left text-xs text-fg-muted hover:border-accent hover:text-fg" />
+          <form action={logoutAction} className="px-3">
             <button className="text-xs text-fg-faint hover:text-fg">Sign out</button>
           </form>
         </aside>
@@ -46,7 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               </Link>
               <SpaceSwitcher active={scope.active} spaces={spaces} resting={resting} workStart={formatClock(scope.settings.workHours.start)} />
             </div>
-            <CaptureBar spaces={spaces} activeSpace={scope.active} />
+            <CaptureBar spaces={spaces} activeSpace={scope.active} phrases={scope.settings.phrases} headsUpDefault={scope.settings.reminders.headsUpMin} />
             {!reviewed && (
               <Link href="/review" className="flex items-center justify-between gap-3 rounded-card border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm">
                 <span>

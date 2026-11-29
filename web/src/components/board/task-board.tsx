@@ -147,6 +147,16 @@ export function TaskBoard({ board, today }: { board: BoardView; today: string })
 
 // ── Card ─────────────────────────────────────────────────────────────────────
 
+/** Status pill colours: one glance tells the stage (bright text + tinted fill, not grey). */
+const STATUS_TONE: Record<string, string> = {
+  backlog: "border-fg-faint/40 bg-fg-faint/10 text-fg-muted [&>option]:bg-base [&>option]:text-fg",
+  todo: "border-info/50 bg-info/10 text-info [&>option]:bg-base [&>option]:text-fg",
+  "in-progress": "border-accent/60 bg-accent/15 text-accent [&>option]:bg-base [&>option]:text-fg",
+  review: "border-sp-violet/50 bg-sp-violet/10 text-sp-violet [&>option]:bg-base [&>option]:text-fg",
+  done: "border-live/50 bg-live/10 text-live [&>option]:bg-base [&>option]:text-fg",
+  canceled: "border-stop/40 bg-stop/10 text-stop [&>option]:bg-base [&>option]:text-fg",
+};
+
 function Card({
   card,
   today,
@@ -187,7 +197,7 @@ function Card({
           </span>
         )}
       </div>
-      {(card.areaName || card.company) && <p className="mt-1 truncate font-mono text-[11px] text-fg-faint">{card.company ?? card.areaName}</p>}
+      {(card.areaName || card.company) && <p className="mt-1 truncate font-mono text-[11px] text-fg-muted">{card.company ?? card.areaName}</p>}
       {card.labels.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {card.labels.map((l) => (
@@ -206,16 +216,16 @@ function Card({
         <PriorityBadge priority={card.priority} />
         {card.dueOn && <DueLabel dueOn={card.dueOn} today={today} closed={closed} />}
       </div>
-      <label className="mt-2 block">
+      <label className="mt-2.5 block">
         <span className="sr-only">Move “{card.title}” to</span>
         <select
           value={card.columnId ?? ""}
           onChange={(e) => onMove(e.target.value)}
-          className="w-full rounded-btn border border-transparent bg-transparent px-1 py-0.5 font-mono text-[11px] text-fg-faint opacity-60 transition hover:border-line focus:border-accent focus:opacity-100 group-hover:opacity-100"
+          className={cn("w-full cursor-pointer rounded-btn border px-2 py-1 text-xs font-semibold outline-none transition focus:ring-2 focus:ring-accent/40", STATUS_TONE[card.status] ?? STATUS_TONE.backlog)}
         >
           {columns.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.id === card.columnId ? `In ${c.title}` : `Move to ${c.title}`}
+              {c.id === card.columnId ? `● ${c.title}` : `Move to ${c.title}`}
             </option>
           ))}
         </select>

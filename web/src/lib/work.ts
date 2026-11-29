@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 
 import { db } from "./db";
 import { addDays, fromDbDate, habitDueOn, localNow, nextDue, todayISO, toDbDate, zonedToUtc } from "./dates";
-import { parseCapture } from "./capture";
+import { parseCapture, type CapturePhrase } from "./capture";
 import { BOSS_BONUS_XP, CLOSED, DEFAULT_XP, isClosed, type Category, type TaskKind } from "./domain";
 
 /**
@@ -211,21 +211,75 @@ export async function setTaskDone(id: string, done: boolean): Promise<DoneResult
 /** Kept for callers from the quest page. */
 export const setStepDone = setTaskDone;
 
-/** Quick capture: one line of text -> a task (see lib/capture.ts for the syntax). */
-export async function quickCapture(text: string, ctx: { spaceId?: string; spaces: { id: string; slug: string }[] }) {
+export type CaptureDetails = {
+  description?: string | null;
+  firstStep?: string | null;
+  why?: string | null;
+  needs?: string | null;
+  reward?: string | null;
+  energy?: string | null;
+  estimateMin?: number | null;
+  headsUpMin?: number | null;
+  steps?: string[];
+};
+
+/**
+ * Quick capture: one line of text -> a task (see lib/capture.ts for the syntax), plus the
+ * optional details panel. The panel wins over what the text implied; steps are merged.
+ */
+export async function quickCapture(text: string, ctx: { spaceId?: string; spaces: { id: string; slug: string }[]; phrases?: CapturePhrase[] }, details: CaptureDetails = {}) {
   const now = localNow();
-  const c = parseCapture(text, now.date, now.minutes);
+  const c = parseCapture(text, now.date, now.minutes, ctx.phrases);
   // "#work" picks a space; an unknown tag goes back into the title untouched.
   const tagged = c.space ? ctx.spaces.find((s) => s.slug === c.space) : undefined;
   const title = c.space && !tagged ? `${c.title} #${c.space}` : c.title;
   if (!title) throw new Error("Type something first");
-  return createTask({ title: title.slice(0, 200), kind: "task", priority: c.priority, dueOn: c.dueOn, dueTime: c.dueTime, recurrence: c.recurrence, spaceId: tagged?.id ?? ctx.spaceId });
+  const task = await createTask({ title: title.slice(0, 200), kind: "task", priority: c.priority, dueOn: c.dueOn, dueTime: c.dueTime, recurrence: c.recurrence, spaceId: tagged?.id ?? ctx.spaceId, estimateMin: details.estimateMin ?? c.estimateMin });
+  const pick = <T,>(panel: T | null | undefined, typed: T | undefined) => (panel === undefined || panel === null || panel === "" ? typed : panel);
+  const extra = {
+    description: pick(details.description, undefined),
+    firstStep: pick(details.firstStep, c.firstStep),
+    why: pick(details.why, c.why),
+    needs: pick(details.needs, c.needs),
+    reward: pick(details.reward, c.reward),
+    energy: pick(details.energy, c.energy),
+    headsUpMin: details.headsUpMin ?? undefined,
+  };
+  const data = Object.fromEntries(Object.entries(extra).filter(([, v]) => v !== undefined && v !== null));
+  if (Object.keys(data).length) await db.task.update({ where: { id: task.id }, data });
+  const steps = [...(c.steps ?? []), ...(details.steps ?? [])].map((x) => x.trim()).filter(Boolean).slice(0, 30);
+  if (steps.length) await addSteps(task.id, steps);
+  return { id: task.id, title: task.title, estimateMin: task.estimateMin, startNow: !!c.startNow, steps: steps.length };
+}
+
+/** Add tick-list items (steps) under a task, in order. */
+export async function addSteps(taskId: string, titles: string[]) {
+  for (const t of titles) await createTask({ title: t.slice(0, 200), kind: "step", parentId: taskId, priority: "medium" });
 }
 
 /** Edit a task's basics. Setting a monthly repeat remembers the day of month (see nextDue). */
 export async function updateTask(
   id: string,
-  data: { title?: string; description?: string | null; priority?: string; dueOn?: string | null; dueTime?: string | null; recurrence?: string | null; weeklyFocus?: boolean; claudePrompt?: string | null; areaId?: string | null; xp?: number; spaceId?: string | null; estimateMin?: number | null },
+  data: {
+    title?: string;
+    description?: string | null;
+    priority?: string;
+    dueOn?: string | null;
+    dueTime?: string | null;
+    recurrence?: string | null;
+    weeklyFocus?: boolean;
+    claudePrompt?: string | null;
+    areaId?: string | null;
+    xp?: number;
+    spaceId?: string | null;
+    estimateMin?: number | null;
+    firstStep?: string | null;
+    why?: string | null;
+    needs?: string | null;
+    reward?: string | null;
+    energy?: string | null;
+    headsUpMin?: number | null;
+  },
 ) {
   // A task's steps always live in the same space as the task.
   if (data.spaceId !== undefined) await db.task.updateMany({ where: { parentId: id }, data: { spaceId: data.spaceId } });
@@ -287,10 +341,13 @@ export async function createTask(input: {
       status = col.category;
       boardId = col.boardId;
     }
+    let xp = DEFAULT_XP[input.kind];
     if (input.parentId) {
-      const parent = await tx.task.findUnique({ where: { id: input.parentId }, select: { parentId: true, areaId: true, spaceId: true } });
+      const parent = await tx.task.findUnique({ where: { id: input.parentId }, select: { parentId: true, areaId: true, spaceId: true, kind: true } });
       if (!parent) throw new Error("Quest not found");
       if (parent.parentId) throw new Error("Steps can't have their own steps (one level only)");
+      // A quest's steps are real milestones; a task's steps are a quick tick list.
+      if (parent.kind !== "quest") xp = 2;
       input.areaId ??= parent.areaId ?? undefined;
       if (parent.spaceId) input.spaceId = parent.spaceId;
     }
@@ -320,7 +377,7 @@ export async function createTask(input: {
         meta: input.recurrence === "monthly" && input.dueOn ? { monthDay: Number(input.dueOn.slice(8, 10)) } : {},
         status,
         order: (last?.order ?? -1) + 1,
-        xp: DEFAULT_XP[input.kind],
+        xp,
       },
     });
     await tx.activity.create({ data: { taskId: task.id, type: "task.created", on: toDbDate(todayISO()), data: { kind: input.kind } } });
@@ -376,6 +433,8 @@ const itemSelect = {
   dueTime: true,
   recurrence: true,
   estimateMin: true,
+  energy: true,
+  firstStep: true,
   parent: { select: { id: true, title: true } },
   area: { select: { name: true } },
   space: { select: { slug: true, name: true, color: true } },
@@ -392,6 +451,8 @@ export type TodayItem = {
   parent: { id: string; title: string } | null;
   areaName: string | null;
   estimateMin: number | null;
+  energy: string | null;
+  firstStep: string | null;
   space: { slug: string; name: string; color: string } | null;
 };
 
@@ -406,6 +467,8 @@ const toItem = (t: Prisma.TaskGetPayload<{ select: typeof itemSelect }>): TodayI
   parent: t.parent,
   areaName: t.area?.name ?? null,
   estimateMin: t.estimateMin,
+  energy: t.energy,
+  firstStep: t.firstStep,
   space: t.space,
 });
 

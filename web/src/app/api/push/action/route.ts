@@ -6,7 +6,7 @@ import { isOwner } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { answer, receipt, snooze } from "@/lib/nag";
 import { endFocus } from "@/lib/play";
-import { setTaskDone } from "@/lib/work";
+import { setHabitChecked, setTaskDone } from "@/lib/work";
 
 /**
  * Buttons on a notification (sent by the service worker, with the session cookie).
@@ -25,7 +25,13 @@ const input = z.object({
 });
 
 async function finish(taskId: string) {
-  const t = await db.task.findUnique({ where: { id: taskId }, select: { title: true, status: true, space: { select: { name: true } } } });
+  const t = await db.task.findUnique({ where: { id: taskId }, select: { title: true, status: true, kind: true, xp: true, space: { select: { name: true } } } });
+  // Habits are ticked for today (widget ✓), never closed for good.
+  if (t?.kind === "habit") {
+    await setHabitChecked(taskId, true);
+    after(() => receipt({ title: t.title, xp: t.xp, habit: true, space: t.space?.name, taskId }));
+    return;
+  }
   const res = await setTaskDone(taskId, true);
   if (t && t.status !== "done") after(() => receipt({ title: t.title, xp: res.xp, boss: res.boss, space: t.space?.name, taskId }));
 }

@@ -126,6 +126,41 @@ export async function runReminders(now = new Date()) {
   return { reminders, nags, quiet };
 }
 
+/**
+ * Transition warnings: "In 15 min: dentist. Wrap up what you're doing." ADHD brains don't
+ * feel time pass, so a switch needs a heads-up before the reminder itself. Lead time is
+ * per task (headsUpMin) or Settings → Reminders; 0 = off. Sent once per reminder time.
+ */
+export async function runHeadsUps(now = new Date()) {
+  const s = await getSettings();
+  const soon = await db.task.findMany({
+    where: { ...open, remindedAt: null, remindAt: { gt: now, lte: new Date(now.getTime() + 240 * 60_000) } },
+    orderBy: { remindAt: "asc" },
+    take: 50,
+    select: { id: true, title: true, dueTime: true, remindAt: true, headsUpMin: true, headsUpFor: true, firstStep: true, needs: true },
+  });
+  let sent = 0;
+  for (const t of soon) {
+    const lead = t.headsUpMin ?? s.reminders.headsUpMin;
+    if (!lead || !t.remindAt) continue;
+    if (t.headsUpFor && t.headsUpFor.getTime() === t.remindAt.getTime()) continue;
+    if (now.getTime() < t.remindAt.getTime() - lead * 60_000) continue;
+    await db.task.update({ where: { id: t.id }, data: { headsUpFor: t.remindAt } });
+    const mins = Math.max(1, Math.round((t.remindAt.getTime() - now.getTime()) / 60_000));
+    await notify(
+      {
+        title: `In ${mins} min: ${t.title}`,
+        body: [`${t.dueTime ? formatClock(t.dueTime) + " · " : ""}Wrap up what you're doing.`, t.needs && `🎒 Have ready: ${t.needs}`, t.firstStep && `👣 First: ${t.firstStep}`].filter(Boolean).join("\n"),
+        url: `/task/${t.id}`,
+        tag: `headsup-${t.id}`,
+      },
+      { kind: "reminder" },
+    );
+    sent++;
+  }
+  return sent;
+}
+
 /** Focus timers that ran out without a Done: ask "done?" a few times, then let it go. */
 export async function runFocusCheckins(now = new Date()) {
   const sessions = await db.focusSession.findMany({

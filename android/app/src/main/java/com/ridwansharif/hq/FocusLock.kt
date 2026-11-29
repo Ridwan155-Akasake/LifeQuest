@@ -29,8 +29,7 @@ class FocusLockService : AccessibilityService() {
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
         if (e?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = e.packageName?.toString() ?: return
-        if (pkg == packageName || !Focus.active(this)) return
-        if (pkg !in Focus.blocked(this)) return
+        if (pkg == packageName || !Focus.shouldBlock(this, pkg)) return
         val now = System.currentTimeMillis()
         if (now - last < 800) return
         last = now
@@ -92,13 +91,41 @@ class LockActivity : Activity() {
             setOnClickListener { Answer.open(this@LockActivity, "/"); finish() }
         }
         root.addView(back, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(62)))
+        val lockdown = Focus.lockdown(this)
+        if (lockdown) {
+            // Lockdown: a real emergency must never wait. One tap, everything unlocks.
+            val sos = Button(this).apply {
+                text = "🚨 EMERGENCY — unlock everything now"
+                isAllCaps = false
+                textSize = 16f
+                setTextColor(Color.WHITE)
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                background = GradientDrawable().apply { setColor(Color.parseColor("#D7263D")); cornerRadius = px(20).toFloat() }
+                setOnClickListener {
+                    Focus.stop(this@LockActivity)
+                    Hq.prefs(this@LockActivity).edit().putLong("emergencyAt", System.currentTimeMillis()).apply()
+                    startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    finish()
+                }
+            }
+            root.addView(sos, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(62)).apply { topMargin = px(12) })
+        }
         val unlock = Button(this).apply {
-            text = "Emergency unlock"
+            text = if (lockdown) "End focus early (30-second wait)" else "Emergency unlock"
             isAllCaps = false
             setTextColor(Color.parseColor("#7D88B8"))
             setBackgroundColor(Color.TRANSPARENT)
             setOnClickListener {
-                if (!confirm) {
+                if (lockdown) {
+                    // Not an emergency: a short wait on purpose, so quitting is a choice, not a reflex.
+                    if (waitLeft < 0) {
+                        waitLeft = 30
+                        countdown(this)
+                    } else if (waitLeft == 0) {
+                        Focus.stop(this@LockActivity)
+                        finish()
+                    }
+                } else if (!confirm) {
                     confirm = true
                     text = "Tap again: ends your focus timer"
                 } else {
@@ -110,6 +137,20 @@ class LockActivity : Activity() {
         root.addView(unlock, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(52)).apply { topMargin = px(8) })
         setContentView(root)
         tick()
+    }
+
+    private var waitLeft = -1
+
+    private fun countdown(b: Button) {
+        if (waitLeft <= 0) {
+            waitLeft = 0
+            b.text = "Tap to end focus now"
+            b.setTextColor(Color.parseColor("#FFB547"))
+            return
+        }
+        b.text = "Still want to stop? Wait ${waitLeft}s…"
+        waitLeft--
+        handler.postDelayed({ countdown(b) }, 1000)
     }
 
     private fun tick() {

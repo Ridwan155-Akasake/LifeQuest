@@ -141,6 +141,17 @@ model Task {
   spaceId       String?
   /// Rough size in minutes; sets the default focus timer.
   estimateMin   Int?
+  /// ADHD helpers (details panel): the tiny first action, why it matters, what to have
+  /// ready, the energy it takes (low | medium | high) and the treat after.
+  firstStep     String?
+  why           String?
+  needs         String?
+  energy        String?
+  reward        String?
+  /// Transition warning: ping this many minutes before remindAt ("leave in 15 min").
+  /// Null = Settings default, 0 = off. headsUpFor = the remindAt it was sent for.
+  headsUpMin    Int?
+  headsUpFor    DateTime?
   /// Step → its quest. One level only (enforced in the service, like ARCNIR subtasks).
   parentId      String?
   startOn       DateTime? @db.Date
@@ -409,4 +420,31 @@ model PushSubscription {
   lastOkAt  DateTime?
   /// Consecutive delivery failures; the row is dropped when the push service says it's gone.
   failCount Int       @default(0)
+}
+
+/// Reusable tick lists (Morning, Leaving the house…). Ticks reset when a new day starts.
+model Routine {
+  id         String    @id @default(cuid())
+  name       String
+  emoji      String?
+  spaceId    String?
+  /// [{ id, text }]
+  items      Json      @default("[]")
+  /// { itemId: true } for the day in runOn.
+  ticks      Json      @default("{}")
+  runOn      DateTime? @db.Date
+  order      Int       @default(0)
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+/// Shared clipboard: text you move between phone and PC. Newest first; pinned stay on top.
+model Clip {
+  id        String   @id @default(cuid())
+  text      String
+  pinned    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

@@ -5,6 +5,9 @@ import { db } from "./db";
 import { addDays, formatClock, fromDbDate, localNow, recurrenceLabel, relativeDue, todayISO, toDbDate, zonedToUtc } from "./dates";
 import { CLOSED } from "./domain";
 import { getToday, type TodayItem } from "./work";
+import { getEnergy } from "./energy";
+import { listRoutines } from "./routines";
+import { getSettings } from "./scope";
 import { levelFor, streakFor } from "./xp";
 
 /**
@@ -28,22 +31,25 @@ export type Player = {
   title: string;
   streak: number;
   aliveToday: boolean;
+  /** Missed days the streak freeze covered (newest first). */
+  frozen: string[];
   bossesDefeated: number;
   finished: number;
 };
 
 export async function getPlayer(): Promise<Player> {
   const today = todayISO();
-  const [sum, days, bosses, finished] = await Promise.all([
+  const [sum, days, bosses, finished, settings] = await Promise.all([
     db.activity.aggregate({ _sum: { xp: true } }),
     db.activity.groupBy({ by: ["on"], where: { xp: { gt: 0 }, on: { gte: toDbDate(addDays(today, -400)) } } }),
     db.activity.count({ where: { type: "boss.defeated" } }),
     db.activity.count({ where: { type: "task.completed" } }),
+    getSettings(),
   ]);
   const totalXp = Math.max(0, sum._sum.xp ?? 0);
   const lv = levelFor(totalXp);
-  const st = streakFor(new Set(days.map((d) => fromDbDate(d.on))), today);
-  return { totalXp, ...lv, title: TITLES[Math.min(lv.level, TITLES.length) - 1]!, streak: st.current, aliveToday: st.aliveToday, bossesDefeated: bosses, finished };
+  const st = streakFor(new Set(days.map((d) => fromDbDate(d.on))), today, settings.streakFreeze);
+  return { totalXp, ...lv, title: TITLES[Math.min(lv.level, TITLES.length) - 1]!, streak: st.current, aliveToday: st.aliveToday, frozen: st.frozen, bossesDefeated: bosses, finished };
 }
 
 // ── Focus sessions ───────────────────────────────────────────────────────────
@@ -112,9 +118,14 @@ export type NowItem = {
   context: string | null;
   priority: string;
   estimateMin: number | null;
+  energy: string | null;
+  firstStep: string | null;
   space: SpaceTag;
   steps: { id: string; title: string; done: boolean }[];
 };
+
+/** "You have 40 min before the dentist" — the ADHD waiting-mode trap, made useful. */
+export type Waiting = { title: string; at: string; minutes: number; fits: NowItem[] };
 
 const RANK: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -252,7 +263,7 @@ export async function getHome(scope: Prisma.TaskWhereInput) {
   const today = todayISO();
   const now = localNow();
   const todayDb = toDbDate(today);
-  const [d, player, bosses, focus, feed, checks, doneActs, starred, events] = await Promise.all([
+  const [d, player, bosses, focus, feed, checks, doneActs, starred, events, energy, routines] = await Promise.all([
     getToday(scope),
     getPlayer(),
     getBosses(scope),
@@ -268,10 +279,12 @@ export async function getHome(scope: Prisma.TaskWhereInput) {
     db.task.findMany({
       where: { AND: [scope], weeklyFocus: true, archivedAt: null, kind: { in: ["task", "quest", "job"] }, status: { notIn: [...CLOSED] } },
       take: 6,
-      select: { id: true, title: true, priority: true, estimateMin: true, area: { select: { name: true } }, space: { select: { slug: true, name: true, color: true } } },
+      select: { id: true, title: true, priority: true, estimateMin: true, energy: true, firstStep: true, area: { select: { name: true } }, space: { select: { slug: true, name: true, color: true } } },
     }),
     // Today's Google Calendar events (for the Cockpit timeline).
     db.calendarEvent.findMany({ where: { start: { lt: zonedToUtc(addDays(today, 1), "00:00") }, end: { gt: zonedToUtc(today, "00:00") } }, orderBy: { start: "asc" }, select: { id: true, title: true, start: true, end: true, allDay: true, link: true, location: true } }),
+    getEnergy(),
+    listRoutines(),
   ]);
 
   // Queue: what to do now, in ADHD order — one decision at a time.
@@ -284,6 +297,8 @@ export async function getHome(scope: Prisma.TaskWhereInput) {
     context: t.parent?.title ?? t.areaName,
     priority: t.priority,
     estimateMin: t.estimateMin,
+    energy: t.energy,
+    firstStep: t.firstStep,
     space: t.space,
     steps: [],
   });
@@ -295,15 +310,41 @@ export async function getHome(scope: Prisma.TaskWhereInput) {
   const queue: NowItem[] = [
     ...soon.map((t) => fromItem(t, timeLabel(t), "warn")),
     ...hot.map((t) => fromItem(t, relativeDue(t.dueOn!, today).label, "stop")),
-    ...starred.map((t): NowItem => ({ id: t.id, title: t.title, kind: "task", reason: "★ This week’s focus", tone: "warn", context: t.area?.name ?? null, priority: t.priority, estimateMin: t.estimateMin, space: t.space, steps: [] })),
+    ...starred.map((t): NowItem => ({ id: t.id, title: t.title, kind: "task", reason: "★ This week’s focus", tone: "warn", context: t.area?.name ?? null, priority: t.priority, estimateMin: t.estimateMin, energy: t.energy, firstStep: t.firstStep, space: t.space, steps: [] })),
     ...restToday.map((t) => fromItem(t, timeLabel(t), "warn")),
     ...d.habits
       .filter((h) => h.dueToday && !h.doneToday)
-      .map((h): NowItem => ({ id: h.id, title: h.title, kind: "habit", reason: `Habit · ${recurrenceLabel(h.recurrence ?? "daily").toLowerCase()}`, tone: "muted", context: null, priority: "medium", estimateMin: null, space: h.space, steps: [] })),
+      .map((h): NowItem => ({ id: h.id, title: h.title, kind: "habit", reason: `Habit · ${recurrenceLabel(h.recurrence ?? "daily").toLowerCase()}`, tone: "muted", context: null, priority: "medium", estimateMin: null, energy: null, firstStep: null, space: h.space, steps: [] })),
     ...cold.map((t) => fromItem(t, relativeDue(t.dueOn!, today).label, "stop")),
     ...d.upcoming.map((t) => fromItem(t, `Due ${relativeDue(t.dueOn!, today).label.toLowerCase()}`, "muted")),
     ...d.inbox.map((t) => fromItem(t, "Inbox · no date yet", "muted")),
   ].filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i);
+
+  // Energy matching: things due within the hour and hot bosses stay first; the rest is
+  // re-ordered to fit how you feel (low → easy first, high → hard first). Stable sort.
+  if (energy && energy !== "medium") {
+    const fixed = new Set([...soon, ...hot].map((t) => t.id));
+    const score = (q: NowItem) => {
+      const e = q.energy ?? "medium";
+      return energy === "low" ? (e === "low" ? 0 : e === "medium" ? 1 : 2) : e === "high" ? 0 : e === "medium" ? 1 : 2;
+    };
+    const head = queue.filter((q) => fixed.has(q.id));
+    const rest = queue.filter((q) => !fixed.has(q.id)).map((q, i) => ({ q, i })).sort((a, b) => score(a.q) - score(b.q) || a.i - b.i).map((x) => x.q);
+    queue.splice(0, queue.length, ...head, ...rest);
+  }
+
+  // Waiting mode: the next timed thing today is 15–150 min away → show what fits before it.
+  let waiting: Waiting | null = null;
+  const nextTimed = d.dueToday.filter((t) => t.dueTime && toMin(t.dueTime) > now.minutes).sort((a, b) => toMin(a.dueTime!) - toMin(b.dueTime!))[0];
+  const nextEvent = events.find((e) => !e.allDay && e.start.getTime() > Date.now());
+  const nextAt = [nextTimed && { title: nextTimed.title, mins: toMin(nextTimed.dueTime!) - now.minutes, at: nextTimed.dueTime! }, nextEvent && { title: nextEvent.title, mins: Math.round((nextEvent.start.getTime() - Date.now()) / 60_000), at: clockOf(nextEvent.start) }]
+    .filter((x): x is { title: string; mins: number; at: string } => !!x)
+    .sort((a, b) => a.mins - b.mins)[0];
+  if (nextAt && nextAt.mins >= 15 && nextAt.mins <= 150) {
+    const room = nextAt.mins - 10;
+    const fits = queue.filter((q) => q.title !== nextAt.title && (q.kind === "habit" || (q.estimateMin !== null && q.estimateMin <= room))).slice(0, 4);
+    waiting = { title: nextAt.title, at: nextAt.at, minutes: nextAt.mins, fits };
+  }
 
   // Steps for "Too big? Split it" on the first few.
   const head = queue.filter((q) => q.kind === "task").slice(0, 12).map((q) => q.id);
@@ -344,6 +385,9 @@ export async function getHome(scope: Prisma.TaskWhereInput) {
     counts: { overdue: d.overdue.length, today: d.dueToday.length, inbox: d.inbox.length, upcoming: d.upcoming.length, done: d.done.length },
     timeline,
     feed,
+    energy,
+    waiting,
+    routines: routines.filter((r) => !r.done && r.items.length > 0).map((r) => ({ id: r.id, name: r.name, emoji: r.emoji, done: r.ticked.length, total: r.items.length })),
   };
 }
 

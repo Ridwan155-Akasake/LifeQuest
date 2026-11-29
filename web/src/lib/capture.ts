@@ -10,6 +10,15 @@
  *   "gym every mon,wed,fri"          → repeats Mon/Wed/Fri, due on the next one
  *   "buy milk"                       → no date → lands in the Inbox
  *
+ * Details (ADHD helpers), anywhere in the line:
+ *   "~30m" / "for 2 hours"           → takes about 30 min / 120 min
+ *   "@low" "@high" / "low energy"    → energy it needs
+ *   "now!"                           → start the focus timer on it right away
+ *   "first: open the laptop"         → the tiny first step
+ *   "why: …"  "need: …"  "reward: …" → why it matters, what to have ready, the treat after
+ *   "list: milk, eggs, bread"        → a tick list (steps)
+ * Plus your own key phrases (Settings → Key phrases): "gym" → high energy, ~60 min, etc.
+ *
  * Only whole words are matched. Date words are consumed wherever they appear, so
  * "Monday standup notes" becomes "standup notes" due Monday — the preview shows this
  * before saving. A bare hour without am/pm ("at 7") means 7:00–11:00 as written and
@@ -26,7 +35,39 @@ export type Captured = {
   priority: "medium" | "high" | "urgent";
   /** Space slug from a "#work" style tag (checked against real spaces on save). */
   space?: string;
+  estimateMin?: number;
+  energy?: "low" | "medium" | "high";
+  firstStep?: string;
+  why?: string;
+  needs?: string;
+  reward?: string;
+  /** Tick list items. */
+  steps?: string[];
+  /** Start the focus timer on it as soon as it's saved. */
+  startNow?: boolean;
+  /** Your key phrases that matched (for the preview). */
+  phrases?: string[];
 };
+
+/** A custom key phrase (Settings → Key phrases). Same shape as domain.phraseInput. */
+export type CapturePhrase = {
+  phrase: string;
+  remove?: boolean;
+  set: { space?: string; priority?: "high" | "urgent"; energy?: "low" | "medium" | "high"; estimateMin?: number; startNow?: boolean; steps?: string[] };
+};
+
+const FIELDS: Record<string, "firstStep" | "why" | "needs" | "reward" | "steps"> = {
+  first: "firstStep",
+  why: "why",
+  need: "needs",
+  needs: "needs",
+  bring: "needs",
+  reward: "reward",
+  list: "steps",
+  steps: "steps",
+  checklist: "steps",
+};
+const escapeRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 const DAY_RE = "(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|urday|rsday)?";
@@ -58,12 +99,48 @@ function toMinutes(h: number, m: number, ampm: string | undefined): number | nul
  * @param nowMinutes minutes since local midnight. Needed for "in 30 min" and for moving a
  *   time that has already passed today to tomorrow. Omit it and those rules are skipped.
  */
-export function parseCapture(input: string, todayIso: string, nowMinutes?: number): Captured {
-  let text = ` ${input.trim()} `;
+export function parseCapture(input: string, todayIso: string, nowMinutes?: number, phrases: CapturePhrase[] = []): Captured {
+  const extra: Omit<Captured, "title" | "priority" | "dueOn" | "dueTime" | "recurrence" | "space"> = {};
+
+  // Short tokens count wherever they are, even after "list:" ("groceries list: milk, eggs now!").
+  let whole = ` ${input.trim()} `;
+  const pre = (re: RegExp, fn: (m: RegExpMatchArray) => void) => {
+    const m = whole.match(re);
+    if (m) {
+      fn(m);
+      whole = whole.replace(re, " ");
+    }
+  };
+  pre(/\snow!(?=[\s,;]|$)/i, () => (extra.startNow = true));
+  pre(/\s@(low|med|medium|high)(?=[\s,;]|$)/i, (m) => (extra.energy = m[1]!.toLowerCase().startsWith("med") ? "medium" : (m[1]!.toLowerCase() as "low" | "high")));
+  let preSpace: string | undefined;
+  let prePriority: Captured["priority"] | undefined;
+  pre(/\s#([a-z][a-z0-9-]{0,39})(?=[\s,;]|$)/i, (m) => (preSpace = m[1]!.toLowerCase()));
+  pre(/\s!!(?=[\s,;]|$)/, () => (prePriority = "urgent"));
+  pre(/\s!(?=[\s,;]|$)/, () => (prePriority ??= "high"));
+
+  // "first: …", "why: …", "list: a, b, c" — each runs to the next such marker or the end.
+  let head = whole.trim();
+  const marker = /(?:^|\s)(first|why|needs?|bring|reward|list|steps|checklist)\s*:\s*/gi;
+  const marks = [...head.matchAll(marker)];
+  if (marks.length) {
+    for (let i = 0; i < marks.length; i++) {
+      const m = marks[i]!;
+      const from = m.index! + m[0].length;
+      const to = i + 1 < marks.length ? marks[i + 1]!.index! : head.length;
+      const value = head.slice(from, to).trim().replace(/[;,]$/, "");
+      const field = FIELDS[m[1]!.toLowerCase()]!;
+      if (!value) continue;
+      if (field === "steps") extra.steps = [...(extra.steps ?? []), ...value.split(/\s*[,;]\s*/).map((x) => x.trim()).filter(Boolean)].slice(0, 30);
+      else extra[field] = value.slice(0, field === "firstStep" || field === "reward" ? 300 : 1000);
+    }
+    head = head.slice(0, marks[0]!.index!);
+  }
+
+  let text = ` ${head} `;
   let dueOn: string | undefined;
   let dueTime: string | undefined;
   let recurrence: string | undefined;
-  let priority: Captured["priority"] = "medium";
   const take = (re: RegExp, fn: (m: RegExpMatchArray) => void) => {
     const m = text.match(re);
     if (m) {
@@ -72,8 +149,46 @@ export function parseCapture(input: string, todayIso: string, nowMinutes?: numbe
     }
   };
 
-  // Space: "#work", "#personal" (any space slug; unknown tags just stay in the title).
+  // Your key phrases first; anything typed explicitly wins over them.
   let space: string | undefined;
+  let priority: Captured["priority"] = "medium";
+  const typedEnergy = extra.energy;
+  const matched: string[] = [];
+  for (const p of phrases) {
+    const re = new RegExp(String.raw`(^|\s)${escapeRe(p.phrase.trim())}(?=\s)`, "i");
+    if (!p.phrase.trim() || !re.test(text)) continue;
+    matched.push(p.phrase);
+    if (p.remove) text = text.replace(re, " ");
+    const v = p.set;
+    if (v.space) space = v.space;
+    if (v.priority && (priority === "medium" || v.priority === "urgent")) priority = v.priority;
+    if (v.energy && !typedEnergy) extra.energy = v.energy;
+    if (v.estimateMin) extra.estimateMin = v.estimateMin;
+    if (v.startNow) extra.startNow = true;
+    if (v.steps?.length) extra.steps = [...(extra.steps ?? []), ...v.steps].slice(0, 30);
+  }
+  if (matched.length) extra.phrases = matched;
+  if (preSpace) space = preSpace;
+  if (prePriority) priority = prePriority;
+
+  // Takes about: "~30m", "~1.5h", "for 30 min", "for an hour".
+  take(/\s~\s?(\d{1,3}(?:\.\d)?)\s*(m|mins?|minutes?|h|hrs?|hours?)?(?=\s)/i, (m) => {
+    const n = Number(m[1]);
+    extra.estimateMin = Math.round(m[2]?.toLowerCase().startsWith("h") ? n * 60 : n);
+  });
+  take(/\sfor\s+(an?|\d{1,3}(?:\.\d)?)\s*(m|mins?|minutes?|h|hrs?|hours?)(?=\s)/i, (m) => {
+    const n = /^an?$/i.test(m[1]!) ? 1 : Number(m[1]);
+    extra.estimateMin = Math.round(m[2]!.toLowerCase().startsWith("h") ? n * 60 : n);
+  });
+
+  // Energy: "@low", "@high", "low energy".
+  take(/\s@(low|med|medium|high)(?=\s)/i, (m) => (extra.energy = m[1]!.toLowerCase().startsWith("med") ? "medium" : (m[1]!.toLowerCase() as "low" | "high")));
+  take(/\s(low|high)\s+energy(?=\s)/i, (m) => (extra.energy = m[1]!.toLowerCase() as "low" | "high"));
+
+  // Start right away: "now!".
+  take(/\snow!(?=\s)/i, () => (extra.startNow = true));
+
+  // Space: "#work", "#personal" (any space slug; unknown tags just stay in the title).
   take(/\s#([a-z][a-z0-9-]{0,39})(?=\s)/i, (m) => (space = m[1]!.toLowerCase()));
 
   // Priority: "!!" urgent, "!" high (as their own word).
@@ -146,5 +261,6 @@ export function parseCapture(input: string, todayIso: string, nowMinutes?: numbe
   }
 
   const title = text.replace(/\s+/g, " ").trim();
-  return { title: title || input.trim(), dueOn, dueTime, recurrence, priority, space };
+  if (extra.estimateMin !== undefined) extra.estimateMin = Math.min(600, Math.max(1, extra.estimateMin));
+  return { title: title || head.trim() || input.trim(), dueOn, dueTime, recurrence, priority, space, ...extra };
 }

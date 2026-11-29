@@ -6,7 +6,8 @@ HQ in an app, plus what a website can't do on a phone:
 |---|---|---|
 | **Full-screen alarms** | A reminder rings like an alarm clock over the lock screen, with Start / Done / Snooze. Unanswered → rings again every few minutes (HQ → Settings → Reminders). | Notifications, Full-screen alarms, Alarms & reminders, no battery limits |
 | **Focus lock** | While a focus timer runs, the apps you pick (YouTube, games…) show a lock screen instead of opening. | Accessibility → **HQ focus lock** → On |
-| **Now widget** | Your NOW task + a START button on the home screen. | Long-press home → Widgets → HQ |
+| **Lockdown** (1.1, opt-in) | While focusing, EVERY app is locked except an allow list (Phone, Messages, emergency/safety, keyboard, Settings, home screen always allowed). Red **EMERGENCY** button = instant unlock; quitting early otherwise = 30 s wait. Android's own emergency call / SOS always work. | Focus lock on + Settings → Android app → Lockdown |
+| **Widgets** | **Now** (task + START), **Today** (next 6, ✓ to finish, tap to open), **Quick add** (+ Add / 🎤). | Settings → Android app → Home-screen widgets (or long-press home → Widgets → HQ) |
 | **Dictate / photo** | 🎤 uses the phone's speech recognizer; 📷 the camera or gallery. | — |
 
 HQ → **Settings → Android app** (inside the app) shows each permission with a **Turn on** button,
@@ -58,5 +59,15 @@ and bump `versionCode` / `versionName` in `app/build.gradle.kts` first.
 - ✅ Exact alarm scheduled from HQ → phone locked & asleep → woke + full-screen alarm → **Done**
   completed the task in HQ (+XP) and cancelled the repeat
 - ✅ Focus lock: START in HQ → opening YouTube showed the lock screen with time left
-- ⚠️ Not yet on a real phone; widget drawing not checked on a home screen; dictation needs a
-  phone with Google speech.
+- ⚠️ Not yet on a real phone; dictation needs a phone with Google speech.
+
+## Tested 1.1 (emulator, Android 14, 2026-11-29)
+
+- ✅ Settings → Android app → widget buttons → launcher "Add to home screen" dialog → Today +
+  Quick add widgets drawn with real data
+- ✅ Today widget ✓ → task done in HQ, row disappeared; tap a row → opens that task in the app
+- ✅ Lockdown toggle (saves in HQ + phone) → START → Chrome locked (not on the block list), Phone
+  dialer allowed; EMERGENCY → focus ended instantly, Chrome opens normally
+- ⚠️ Not clicked through: the 30-second early exit, Quick add 🎤 (no speech on the emulator)
+- Gotcha: `adb shell settings put secure enabled_accessibility_services …` is dropped when the
+  app is force-stopped — run it again after (a real toggle in Settings stays on).
