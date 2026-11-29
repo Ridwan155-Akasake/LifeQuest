@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.HQ" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/base</item>
+        <item name="android:statusBarColor">@color/base</item>
+        <item name="android:navigationBarColor">@color/base2</item>
+        <item name="android:colorAccent">@color/accent</item>
+    </style>
+    <style name="Theme.HQ.Alarm" parent="Theme.HQ">
+        <item name="android:windowBackground">@color/base</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+</resources>

@@ -2,3 +2,6 @@
 * text=auto eol=lf
 *.zip binary
 *.dump binary
+*.bat text eol=crlf
+*.jar binary
+*.apk binary

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HQ</string>
+    <string name="focus_lock_name">HQ focus lock</string>
+    <string name="focus_lock_desc">While an HQ focus timer runs, the apps you picked to block show a lock screen instead of opening. HQ doesn\'t read what\'s on your screen; it only checks which app came to the front.</string>
+</resources>

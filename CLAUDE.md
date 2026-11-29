@@ -66,3 +66,12 @@ REDESIGN (2026-11-28, user: "visually not what I was thinking", wants ADHD-frien
 - Google Calendar two-way (lib/gcal.ts, raw REST): CalendarAccount/CalendarEvent, Task.gcalEventId/AccountId/SyncedAt; pull 15 min, push changed timed tasks each tick (raw SQL update keeps updatedAt), /calendar page, Cockpit timeline events, Settings → Google Calendar. Needs user Google Cloud OAuth client (deploy/google-calendar.md; Publish app to avoid 7-day token expiry). Tested w/ fake creds: push hits Google API (401 stored), connect redirects to Google, UI ok.
 - User forgot a feature: said "making feature tasks"? — ask what it means.
 - DEPLOY: push → Kali backup, pull, mkdir -p data/uploads, up -d --build. Then user does ARCNIR + Google setup. Then R6 (user has Android Studio at C:\Program Files\Android\Android Studio, maybe outdated).
+
+## R6 Android app (2026-11-28, committed; APK on Kali ~/hq/data/downloads/hq.apk; web side NOT deployed)
+- android/ = native WebView app (no Capacitor): Kotlin, AGP 8.4.2, Gradle 8.7, Kotlin 1.9.24, compileSdk/targetSdk 34, minSdk 26, JDK 17 = Android Studio jbr. Build needs space-free TEMP (C:\Users\Public\hq-gradle-tmp) + kotlin in-process (gradle.properties) — see android/README.md. Signed w/ PC debug key (keep ~/.android/debug.keystore!).
+- Bridge window.HQNative (web/src/lib/native.ts): focusStart/Stop, status, openSetting, apps/setBlocked, syncNow, dictate, testAlarm. Web endpoints /api/native/alarms, /api/native/now, /api/app/android (APK from ./data/downloads, compose :ro volume). Settings → Android app (components/settings/android-app.tsx).
+- Emulator test (AVD hq-test, Android 14): alarm over lock screen ✅ Done→task done in HQ ✅ nag cancelled ✅; focus lock blocks YouTube ✅ (after `settings put` the a11y service needed an app restart to get events — real toggle in Settings is fine). Widget render + real phone NOT tested.
+- Fixed: focus timer counts from device clock (Date.now) not server startedAt.
+- Also: /privacy public page for Google OAuth Branding (deploy/google-calendar.md has exact Branding values).
+- Android Studio IDE update needs admin (UAC) → user: Help → Check for Updates.
+- NEXT: user push → deploy (backup, pull, mkdir -p data/downloads, up -d --build) → user installs APK from Settings → Android app. User still: ARCNIR_DATABASE_URL line in ~/hq/.env (SQL done), Google Branding+Publish+client → .env.

@@ -10,6 +10,14 @@ appears as an event in the calendar you pick. Free; about 10 minutes, done once.
 3. **Google Auth Platform** (or "OAuth consent screen") → **Get started**:
    - App name `HQ`, support email: yours → Next
    - Audience: **External** → Next → contact email → Finish.
+   - **Branding** (needed before you can publish), fill in and **Save**:
+     - App name: `HQ` · User support email: yours
+     - App logo: leave empty (a logo forces a Google review)
+     - Application home page: `https://hq.ridwansharif.com`
+     - Application privacy policy link: `https://hq.ridwansharif.com/privacy`
+     - Application terms of service link: leave empty
+     - Authorized domains: `ridwansharif.com`
+     - Developer contact email: yours
 4. **Data access → Add or remove scopes** → tick
    `.../auth/calendar`, `openid`, `.../auth/userinfo.email` → Update → Save.
 5. **Audience → Publish app** (switch "Testing" to "In production").

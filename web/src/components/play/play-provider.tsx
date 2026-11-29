@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, us
 import { endFocusAction, focusStatusAction, setFocusLengthAction, setHabitCheckedAction, setStepDoneAction, setTaskDoneAction, startFocusAction } from "@/lib/actions";
 import { cn } from "@/lib/cn";
 import { FOCUS_LENGTHS } from "@/lib/domain";
+import { native } from "@/lib/native";
 import type { Player } from "@/lib/play";
 
 /**
@@ -85,7 +86,10 @@ export function PlayProvider({ children, sound, level }: { children: React.React
       const raw = localStorage.getItem(STORE);
       if (!raw) return;
       const f = JSON.parse(raw) as Focus;
-      if (f.endsAt > Date.now() - 2 * 3_600_000) setFocus(f);
+      if (f.endsAt > Date.now() - 2 * 3_600_000) {
+        setFocus(f);
+        native()?.focusStart(f.task.title, f.endsAt);
+      }
       else localStorage.removeItem(STORE);
     } catch {
       /* storage blocked */
@@ -119,10 +123,12 @@ export function PlayProvider({ children, sound, level }: { children: React.React
         setFocus(null);
         persist(null);
         leaveFocusMode();
+        native()?.focusStop();
       } else if (r.data.plannedMin !== focus.plannedMin) {
         const f = { ...focus, plannedMin: r.data.plannedMin, endsAt: focus.startedAt + r.data.plannedMin * 60_000 };
         setFocus(f);
         persist(f);
+        native()?.focusStart(f.task.title, f.endsAt);
       }
     };
     void sync();
@@ -198,12 +204,16 @@ export function PlayProvider({ children, sound, level }: { children: React.React
     start(async () => {
       const res = await startFocusAction(task.kind === "habit" ? null : task.id, minutes);
       if (!res.ok) return setError(res.error);
-      const startedAt = new Date(res.data!.startedAt).getTime();
+      // Count from this device's own clock: a phone or laptop clock a little off from the
+      // server would otherwise show 25:34 instead of 25:00.
+      const startedAt = Date.now();
       const f = { sessionId: res.data!.id, task, plannedMin: minutes, startedAt, endsAt: startedAt + minutes * 60_000 };
       setFocus(f);
       persist(f);
       setNow(Date.now());
       void enterFocusMode();
+      // Android app: lock the picked apps and keep the screen on until the timer ends.
+      native()?.focusStart(task.title, f.endsAt);
     });
   }, []);
 
@@ -213,6 +223,7 @@ export function PlayProvider({ children, sound, level }: { children: React.React
     setFocus(null);
     persist(null);
     leaveFocusMode();
+    native()?.focusStop();
     start(async () => {
       const ended = await endFocusAction(f.sessionId, outcome);
       if (outcome === "done") await complete(f.task, ended.ok ? ended.data?.minutes : undefined);
@@ -227,6 +238,7 @@ export function PlayProvider({ children, sound, level }: { children: React.React
     persist(f);
     rang.current = false;
     void setFocusLengthAction(focus.sessionId, min);
+    native()?.focusStart(focus.task.title, f.endsAt);
   };
 
   const left = focus ? Math.max(0, Math.round((focus.endsAt - now) / 1000)) : 0;

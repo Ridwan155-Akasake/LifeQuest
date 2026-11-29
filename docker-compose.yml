@@ -72,6 +72,7 @@ services:
       migrate: { condition: service_completed_successfully }
     volumes:
       - ./data/uploads:/app/uploads   # task photos (create it first: mkdir -p data/uploads)
+      - ./data/downloads:/app/downloads:ro   # hq.apk for /api/app/android
     networks: [backend, edge]
 
   # Pokes /api/cron/tick every minute → due reminders + morning digest (deploy/ticker.mjs).

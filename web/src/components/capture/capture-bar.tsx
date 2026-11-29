@@ -6,6 +6,7 @@ import { quickCaptureAction } from "@/lib/actions";
 import { parseCapture } from "@/lib/capture";
 import { formatClock, localNow, recurrenceLabel, relativeDue } from "@/lib/dates";
 import { cn } from "@/lib/cn";
+import { native } from "@/lib/native";
 
 type Recognition = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
 const speechApi = () => (typeof window === "undefined" ? undefined : ((window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Recognition }).webkitSpeechRecognition));
@@ -24,7 +25,7 @@ export function CaptureBar({ spaces, activeSpace }: { spaces: { slug: string; na
   const rec = useRef<Recognition | null>(null);
   const [listening, setListening] = useState(false);
   const [canTalk, setCanTalk] = useState(false);
-  useEffect(() => setCanTalk(!!speechApi()), []);
+  useEffect(() => setCanTalk(!!speechApi() || !!native()?.dictate), []);
   const now = localNow();
   const today = now.date;
   const preview = text.trim() ? parseCapture(text, today, now.minutes) : null;
@@ -58,7 +59,18 @@ export function CaptureBar({ spaces, activeSpace }: { spaces: { slug: string; na
   const talk = () => {
     if (listening) return rec.current?.stop();
     const Api = speechApi();
-    if (!Api) return;
+    if (!Api) {
+      // Android app: the phone's own speech recognizer, result comes back via __hqDictation.
+      const n = native();
+      if (!n) return;
+      const base = text.trim() ? `${text.trim()} ` : "";
+      (window as unknown as { __hqDictation?: (t: string) => void }).__hqDictation = (said) => {
+        setText((base + said).slice(0, 300));
+        ref.current?.focus();
+      };
+      n.dictate();
+      return;
+    }
     const r = new Api();
     r.lang = navigator.language || "en-US";
     r.interimResults = true;

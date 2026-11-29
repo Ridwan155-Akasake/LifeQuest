@@ -1,5 +1,6 @@
 import { PushSettings } from "@/components/notifications/push-settings";
 import { SpacesEditor, ViewPicker, WorkHoursEditor } from "@/components/settings/app-settings";
+import { AndroidApp } from "@/components/settings/android-app";
 import { ArcnirSettings } from "@/components/settings/arcnir";
 import { CalendarSettings } from "@/components/settings/calendar";
 import { RemindersEditor } from "@/components/settings/reminders";
@@ -101,6 +102,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <section id="telegram" className="rounded-card border border-line p-5">
         <h2 className="mb-3 text-lg font-semibold">Telegram</h2>
         <TelegramSetup status={{ source: tg?.source ?? null, chatId: tg?.chatId ?? null }} />
+      </section>
+
+      <section id="android" className="rounded-card border border-line p-5">
+        <h2 className="mb-3 text-lg font-semibold">Android app</h2>
+        <AndroidApp />
       </section>
 
       <section className="rounded-card border border-line p-5">
