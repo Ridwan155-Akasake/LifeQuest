@@ -1,0 +1,85 @@
+# HQ — product log
+
+A running record of how HQ grew: what was asked for, what was decided, what shipped, and
+what's next. Kept for the project's history and as raw material for a case study.
+
+**HQ** is a personal task tracker built for an ADHD brain: it shows *one thing to do now*,
+makes starting easy, rewards finishing, and pushes (alarms, nags, lockdown) when it has to.
+It is the "early version" of a bigger idea, **LifeQuest** (a life-as-an-RPG system kept in an
+Obsidian vault). Live at **hq.ridwansharif.com**, self-hosted on a home server, with an
+Android app. Built by Ridwan with Claude (Claude Code).
+
+Status legend: ✅ shipped · 🧪 built, not yet used for real · ⬜ planned · 💡 idea
+
+---
+
+## Timeline
+
+| Date | Round | What shipped | Why |
+|---|---|---|---|
+| 2026-10-06 | **Plan** | Data model + plan, cherry-picking the task board from the ARCNIR agency site and quests/habits from the LifeQuest vault | Reuse what already exists instead of starting from zero |
+| 2026-11-21 | **Rescope → simple tracker** | Quick capture ("call dentist tomorrow 3pm" → dated, timed task), Inbox, repeating tasks, Today list, habits, Quests board, renamed **HQ** | The full LifeQuest vision was too big to start with; a tracker you actually use comes first |
+| 2026-11-21 | **Reminders** | Timed reminders, web push notifications, installable web app | A task list you have to remember to open doesn't help ADHD |
+| 2026-11-27 | **Live** | Self-hosted on the home server (Docker: web + Postgres + backups + ticker), public through Cloudflare Tunnel, 73 quests imported from the LifeQuest vault, ARCNIR work tasks imported | Own the data; no monthly cloud bill |
+| 2026-11-28 | **Redesign R1–R3** | Personal / Work **spaces** (Work rests after hours), full-screen **focus timer**, XP + levels + reward screen, overdue tasks as **bosses**, three home views (Hybrid default, Quest, Cockpit), switchable in Settings | First version "worked but didn't motivate". Asked for something ADHD-friendly that makes you *want* to use it and sometimes forces you forward |
+| 2026-11-28 | **R4 + R5** | Reminders that **nag until answered** (Done / Start / limited Snooze), focus check-ins, Telegram ✅ receipt for every finished task, Telegram settings in-app, full **Feed** of everything HQ did and said | "The app itself should push me, Telegram is the backup and the double-validation" |
+| 2026-11-28 | **Features** | **ARCNIR import** (my open agency tasks, read-only, hourly), **weekly review** (+30 XP, picks ⭐ focus tasks), 🎤 voice + 📷 photo capture, **Google Calendar** both ways (built; setup with Google pending), privacy page | Work tasks and calendar shouldn't live in a second place |
+| 2026-11-28 | **R6 Android app** | Native app: reminders ring like an **alarm clock over the lock screen**, **focus lock** blocks chosen apps during a focus timer, Now widget | A website can't wake a locked phone or block YouTube |
+| 2026-11-29 | **ADHD round** | Expandable **Details** on every task (first tiny step, why, what I need, energy, reward, heads-up), **tick lists** + ✨ Break it down, **Routines**, shared **Clipboard** (phone ⇄ PC), **key phrases** (`~30m`, `@low`, `now!`, `list:`, your own words), **energy matching**, **waiting mode**, "In 15 min…" **heads-ups**, shrinking-disk timer, **reward menu**, **streak freeze**, brighter board, PC **mini window**; Android 1.1: **Today** + **Quick add** widgets, opt-in **full-phone lockdown** with an instant **EMERGENCY** button | Asked for: widgets, more detail per task, checklists, readable status, safe lockdown, a clipboard between devices, and research-backed ADHD helpers |
+| 2026-11-30 | **First real-phone use** | Widgets on the home screen, app installed | Feedback below became the next round |
+
+## Decisions that shaped it
+
+| Decision | Choice | Reason |
+|---|---|---|
+| Scope | Simple tracker first, LifeQuest later | Use it daily before building the dream version |
+| Hosting | Own server, own Postgres, Cloudflare Tunnel | No recurring cost, data stays home |
+| Source of truth | HQ database; the LifeQuest vault is a mirror | One place to edit |
+| Home screen | Three views, Hybrid default (one thing now + bosses) | User picked "all of them, switchable" |
+| Pushiness | Nag until answered, full-screen alarm, focus lock; Telegram as receipt + backup | User: "sometimes force me to move forward" |
+| Android | Native WebView app (no Play Store, sideloaded) | Free; alarms/lock need native code |
+| Lockdown | Allow-list + red EMERGENCY button, off by default | Must never block a real emergency; Android's own SOS always works |
+| AI features | Free templates first (Break it down) | Avoid new recurring costs |
+| Beta | Friends & family at lifequest.arcnir.com, own Telegram bot each | Deferred: "let me use it first" |
+
+---
+
+## Next round — "Widgets & voice" (requested 2026-11-30, from real-phone use)
+
+User's note: *"I didn't say what widgets I wanted — I wanted to see what you'd come up with.
+Now I'll direct what I personally need."*
+
+| # | Request | Design notes | Status |
+|---|---|---|---|
+| 1 | **Quick add = a search-bar-looking widget you type into** — capture a reminder the moment you remember it, without opening the app | Android widgets can't hold a real text box (a platform limit). Same trick as Google's search widget: the bar *looks* like a text field; tapping it pops up a small floating box over the home screen with the keyboard already up, type, Add, gone. The full app never opens. Mic button on the bar for voice | ⬜ |
+| 2 | **Clear "I'm listening" feedback for voice** instead of a glowing button + red text | Two options from the user: **(1) sound waves** — 3+ strings vibrating; **(2) a ChatGPT-voice-style orb** that glows and changes size, with the strings. Can be driven by the real microphone level (Android reports it live), not just a looping animation | ⬜ (pick 1 or 2) |
+| 3 | **Text fields get bigger while you type** (app and the widget pop-up) | Focused field grows (larger text, taller box, soft glow) so typing feels emphasised | ⬜ |
+| 4 | **Feed widget** — latest from the Telegram bot side: Seafile updates, last finished task, reminders | Uses HQ's Feed. Seafile/homelab messages arrive only after the SecondBrain bot hook is switched on (`deploy/secondbrain-bot-feed.md`, prepared, not applied yet) | ⬜ |
+| 5 | **Clipboard widget** — one bar to add a clip + the last 2–3 clips, tap to copy | Bar works like #1 (pop-up box). Grows to show more clips when resized | ⬜ |
+| 6 | **Swap between Personal and Work task lists, like a widget stack** | Two ways, can do both: tabs in the Today widget header (Personal · Work · All), and a per-widget space choice so two copies can sit in the launcher's own widget stack | ⬜ |
+| 7 | (found) **Widget picker shows blank previews** | Add real preview pictures so you can see each widget before adding it | ⬜ |
+
+### Bugs found on the real phone
+
+| Bug | Cause | Fix | Status |
+|---|---|---|---|
+| 🎤 in the app says "Allow the microphone for HQ to dictate" and doesn't record | Inside the app, HQ used the browser's speech feature, which the app never gave microphone access | Use the phone's own speech recognizer in the app (it also gives the live sound level for #2) | ⬜ |
+
+---
+
+## Idea backlog 💡
+
+- **Time-guess check** — compare estimates with real focus minutes ("you usually take 1.5× your guess").
+- **Brain-dump mode** — full-screen rapid capture, sort later.
+- **Daily check-in** — morning/evening mood + energy (LifeQuest daily log; already in the database, hidden).
+- **Focus with a friend** (body doubling) — shared focus room; fits the beta.
+- **NFC sticker** to end lockdown early (tap a sticker kept in another room).
+- **Smart Break it down** with Claude (costs a little per use — only if wanted).
+- **Telegram → HQ capture** and the full SecondBrain bot takeover (planned in PLAN.md §6b).
+
+## Still open from earlier rounds
+
+- Google Calendar: Google Cloud branding/publish + OAuth client (user, later).
+- Real-phone checks of: alarm over the lock screen, heads-up notification, lockdown, 30 s early exit.
+- Cloudflare Access in front of HQ before any "Ask Claude" page.
+- Friends & family beta (lifequest.arcnir.com).
