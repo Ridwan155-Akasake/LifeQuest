@@ -1,30 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Looks like a search bar; tapping it opens the floating box (QuickCaptureActivity). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
-    android:gravity="center"
+    android:background="@drawable/bar_bg"
+    android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="8dp">
+    android:paddingStart="18dp"
+    android:paddingEnd="6dp">
 
     <TextView
-        android:id="@+id/add"
+        android:id="@+id/bar"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_marginEnd="6dp"
         android:layout_weight="1"
-        android:background="@drawable/start_bg"
-        android:gravity="center"
-        android:text="+ Add"
-        android:textColor="#1B0D00"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+        android:ellipsize="end"
+        android:gravity="center_vertical"
+        android:maxLines="1"
+        android:text="＋  Remind me to…"
+        android:textColor="#9AA6D6"
+        android:textSize="16sp" />
 
     <TextView
         android:id="@+id/mic"
-        android:layout_width="48dp"
-        android:layout_height="match_parent"
-        android:background="@drawable/check_bg"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="@drawable/start_bg"
         android:gravity="center"
         android:text="🎤"
         android:textSize="18sp" />

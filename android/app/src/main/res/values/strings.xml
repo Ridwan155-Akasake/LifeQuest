@@ -3,4 +3,9 @@
     <string name="app_name">HQ</string>
     <string name="focus_lock_name">HQ focus lock</string>
     <string name="focus_lock_desc">While an HQ focus timer runs, the apps you picked to block show a lock screen instead of opening. HQ doesn\'t read what\'s on your screen; it only checks which app came to the front.</string>
+    <string name="w_now">Your NOW task and a START button</string>
+    <string name="w_today">Today\'s list with ✓ to finish. Tabs: All · Personal · Work</string>
+    <string name="w_quick">Type or say a reminder straight from the home screen</string>
+    <string name="w_clip">Share text between phone and PC; tap a clip to copy</string>
+    <string name="w_feed">Latest from HQ: done, reminders, Telegram and homelab updates</string>
 </resources>

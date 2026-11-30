@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_bg" android:orientation="vertical" android:padding="10dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="46dp" android:background="@drawable/bar_bg" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="16dp" android:paddingEnd="4dp">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="📋  Paste or type to share…" android:textColor="#9AA6D6" android:textSize="15sp" />
+        <TextView android:layout_width="38dp" android:layout_height="38dp" android:background="@drawable/check_bg" android:gravity="center" android:text="🎤" />
+    </LinearLayout>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="8dp" android:text="https://hq.ridwansharif.com/clipboard" android:textColor="#EEF1FF" android:textSize="13sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="8dp" android:text="Wi-Fi password for the guest network" android:textColor="#EEF1FF" android:textSize="13sp" />
+</LinearLayout>

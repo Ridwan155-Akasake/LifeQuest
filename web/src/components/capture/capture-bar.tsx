@@ -8,10 +8,7 @@ import { breakDown } from "@/lib/breakdown";
 import { parseCapture, type CapturePhrase } from "@/lib/capture";
 import { formatClock, localNow, recurrenceLabel, relativeDue } from "@/lib/dates";
 import { cn } from "@/lib/cn";
-import { native } from "@/lib/native";
-
-type Recognition = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
-const speechApi = () => (typeof window === "undefined" ? undefined : ((window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Recognition }).webkitSpeechRecognition));
+import { canVoice, useVoice, VoiceOverlay } from "./voice";
 
 /**
  * Quick capture — on every page. Type a line, press Enter, it's saved. Dates and repeats
@@ -36,10 +33,17 @@ export function CaptureBar({ spaces, activeSpace, phrases = [], headsUpDefault =
   const [pending, start] = useTransition();
   const ref = useRef<HTMLInputElement>(null);
   const photo = useRef<HTMLInputElement>(null);
-  const rec = useRef<Recognition | null>(null);
-  const [listening, setListening] = useState(false);
   const [canTalk, setCanTalk] = useState(false);
-  useEffect(() => setCanTalk(!!speechApi() || !!native()?.dictate), []);
+  useEffect(() => setCanTalk(canVoice()), []);
+  // 🎤 → full-screen listening orb; the words land in the box to check before Add.
+  const voice = useVoice({
+    onFinal: (said) => {
+      setText((t) => (t.trim() ? `${t.trim()} ${said}` : said).slice(0, 1500));
+      setTimeout(() => ref.current?.focus(), 50);
+    },
+    onError: (msg) => setFlash({ msg, tone: "err" }),
+  });
+  const listening = voice.open;
   const now = localNow();
   const today = now.date;
   const preview = text.trim() ? parseCapture(text, today, now.minutes, phrases) : null;
@@ -80,45 +84,11 @@ export function CaptureBar({ spaces, activeSpace, phrases = [], headsUpDefault =
     return () => clearTimeout(id);
   }, [flash]);
 
-  // 🎤 Dictation: Chrome's speech recognition types into the box; you check it, then Add.
-  const talk = () => {
-    if (listening) return rec.current?.stop();
-    const Api = speechApi();
-    if (!Api) {
-      // Android app: the phone's own speech recognizer, result comes back via __hqDictation.
-      const n = native();
-      if (!n) return;
-      const base = text.trim() ? `${text.trim()} ` : "";
-      (window as unknown as { __hqDictation?: (t: string) => void }).__hqDictation = (said) => {
-        setText((base + said).slice(0, 300));
-        ref.current?.focus();
-      };
-      n.dictate();
-      return;
-    }
-    const r = new Api();
-    r.lang = navigator.language || "en-US";
-    r.interimResults = true;
-    r.continuous = false;
-    const base = text.trim() ? `${text.trim()} ` : "";
-    r.onresult = (e) => {
-      let said = "";
-      for (let i = 0; i < e.results.length; i++) said += e.results[i]![0]!.transcript;
-      setText((base + said).slice(0, 300));
-    };
-    r.onerror = (e) => setFlash({ msg: e.error === "not-allowed" ? "Allow the microphone for HQ to dictate." : `Didn't catch that (${e.error}).`, tone: "err" });
-    r.onend = () => {
-      setListening(false);
-      ref.current?.focus();
-    };
-    rec.current = r;
-    setListening(true);
-    r.start();
-  };
-
-  // 📷 Photo: becomes an Inbox task (titled with whatever is typed), photo attached.
+  const talk = () => (listening ? voice.stop() : voice.start());
   const talkRef = useRef<(() => void) | null>(null);
   talkRef.current = talk;
+
+  // 📷 Photo: becomes an Inbox task (titled with whatever is typed), photo attached.
 
   const sendPhoto = (file: File) =>
     start(async () => {
@@ -169,7 +139,7 @@ export function CaptureBar({ spaces, activeSpace, phrases = [], headsUpDefault =
       <label htmlFor="capture" className="sr-only">
         Add a task
       </label>
-      <div className="flex items-center gap-2 rounded-card border border-line-strong bg-base-2 px-3 focus-within:border-accent">
+      <div className="flex items-center gap-2 rounded-card border border-line-strong bg-base-2 px-3 transition-all duration-200 focus-within:border-accent focus-within:py-1.5 focus-within:shadow-[0_0_0_4px_rgba(255,181,71,0.14),0_10px_30px_-10px_rgba(255,181,71,0.35)]">
         <span aria-hidden className="font-mono text-accent">
           +
         </span>
@@ -179,10 +149,10 @@ export function CaptureBar({ spaces, activeSpace, phrases = [], headsUpDefault =
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Escape" && (setText(""), ref.current?.blur())}
-          maxLength={300}
+          maxLength={1500}
           autoComplete="off"
           placeholder={listening ? "Listening… say the task" : "Add a task…  “call dentist tomorrow 3pm”  ·  “invoice client fri #work !”"}
-          className="h-11 min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-faint"
+          className="h-11 min-w-0 flex-1 bg-transparent text-fg transition-all duration-200 outline-none placeholder:text-fg-faint focus:h-12 focus:text-lg md:focus:text-xl"
         />
         {canTalk && (
           <button type="button" onClick={talk} aria-pressed={listening} aria-label={listening ? "Stop dictating" : "Dictate a task"} title="Dictate" className={cn(iconBtn, listening && "animate-pulse bg-stop/15 text-stop")}>
@@ -242,6 +212,7 @@ export function CaptureBar({ spaces, activeSpace, phrases = [], headsUpDefault =
               </>
             )}
       </p>
+      {voice.open && <VoiceOverlay level={voice.level} text={voice.text} onStop={voice.stop} onCancel={voice.cancel} />}
       {open && <DetailsPanel d={d} set={set} title={preview?.title ?? ""} hasTime={!!preview?.dueTime} typed={preview} headsUpDefault={headsUpDefault} />}
     </form>
   );

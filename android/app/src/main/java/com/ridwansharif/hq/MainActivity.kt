@@ -44,6 +44,44 @@ class MainActivity : Activity() {
         const val REQ_FILE = 11
         const val REQ_SPEECH = 12
         const val REQ_PERMS = 13
+        const val REQ_MIC = 14
+    }
+
+    // ── Live voice (1.2): the phone's recognizer streams words + loudness to the page orb ──
+    var voice: Voice? = null
+    private var voicePending = false
+
+    private fun voiceJs(o: JSONObject) = web.evaluateJavascript("window.__hqVoice && window.__hqVoice($o)", null)
+
+    fun voiceStart() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            voicePending = true
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC)
+            return
+        }
+        voice?.cancel()
+        voice = Voice(this, object : Voice.Listener {
+            override fun level(v: Float) = voiceJs(JSONObject().put("t", "level").put("v", v.toDouble()))
+            override fun partial(text: String) = voiceJs(JSONObject().put("t", "partial").put("text", text))
+            override fun final(text: String) = voiceJs(JSONObject().put("t", "final").put("text", text))
+            override fun error(msg: String) = voiceJs(JSONObject().put("t", "error").put("msg", msg))
+            override fun end() {
+                voice = null
+                voiceJs(JSONObject().put("t", "end"))
+            }
+        })
+        voice?.start()
+    }
+
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
+        super.onRequestPermissionsResult(code, perms, results)
+        if (code != REQ_MIC || !voicePending) return
+        voicePending = false
+        if (results.firstOrNull() == PackageManager.PERMISSION_GRANTED) voiceStart()
+        else {
+            voiceJs(JSONObject().put("t", "error").put("msg", "HQ needs the microphone to listen (Settings → Apps → HQ → Permissions)."))
+            voiceJs(JSONObject().put("t", "end"))
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -104,6 +142,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        if (!voicePending) voice?.cancel()
         // Save the login cookie and pick up any reminder you just set.
         CookieManager.getInstance().flush()
         SyncWorker.now(this)
@@ -279,6 +318,8 @@ class Bridge(private val a: MainActivity) {
         val cls = when (name) {
             "today" -> TodayWidget::class.java
             "quick" -> QuickWidget::class.java
+            "clip" -> ClipWidget::class.java
+            "feed" -> FeedWidget::class.java
             else -> NowWidget::class.java
         }
         SyncWorker.now(c)
@@ -288,6 +329,15 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun syncNow() = SyncWorker.now(c)
 
     @JavascriptInterface fun dictate() = a.runOnUiThread { a.startDictation() }
+
+    @JavascriptInterface fun voiceStart() = a.runOnUiThread { a.voiceStart() }
+
+    @JavascriptInterface fun voiceStop() = a.runOnUiThread { a.voice?.stop() }
+
+    @JavascriptInterface fun voiceCancel() = a.runOnUiThread {
+        a.voice?.cancel()
+        a.voice = null
+    }
 
     @JavascriptInterface fun testAlarm() {
         Alarms.channels(c)

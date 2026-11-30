@@ -27,6 +27,7 @@ Status legend: ✅ shipped · 🧪 built, not yet used for real · ⬜ planned �
 | 2026-11-28 | **R6 Android app** | Native app: reminders ring like an **alarm clock over the lock screen**, **focus lock** blocks chosen apps during a focus timer, Now widget | A website can't wake a locked phone or block YouTube |
 | 2026-11-29 | **ADHD round** | Expandable **Details** on every task (first tiny step, why, what I need, energy, reward, heads-up), **tick lists** + ✨ Break it down, **Routines**, shared **Clipboard** (phone ⇄ PC), **key phrases** (`~30m`, `@low`, `now!`, `list:`, your own words), **energy matching**, **waiting mode**, "In 15 min…" **heads-ups**, shrinking-disk timer, **reward menu**, **streak freeze**, brighter board, PC **mini window**; Android 1.1: **Today** + **Quick add** widgets, opt-in **full-phone lockdown** with an instant **EMERGENCY** button | Asked for: widgets, more detail per task, checklists, readable status, safe lockdown, a clipboard between devices, and research-backed ADHD helpers |
 | 2026-11-30 | **First real-phone use** | Widgets on the home screen, app installed | Feedback below became the next round |
+| 2026-11-30 | **Widgets & voice** (Android 1.2) | **Search-bar Quick add** (tap → floating box, keyboard up, app never opens), **Clipboard** widget (bar + latest clips, tap to copy), **Feed** widget, **Today tabs** All · Personal · Work, real widget previews, **listening orb** that follows your voice (app + browser), fields grow while typing; in-app mic fixed | First round where the user directed the design after living with v1.1 |
 
 ## Decisions that shaped it
 
@@ -44,26 +45,28 @@ Status legend: ✅ shipped · 🧪 built, not yet used for real · ⬜ planned �
 
 ---
 
-## Next round — "Widgets & voice" (requested 2026-11-30, from real-phone use)
+## Round — "Widgets & voice" (requested + built 2026-11-30, from real-phone use)
+
+User picked: **orb + strings** for voice, **floating box** for widget typing, **tabs** in the Today widget.
 
 User's note: *"I didn't say what widgets I wanted — I wanted to see what you'd come up with.
 Now I'll direct what I personally need."*
 
 | # | Request | Design notes | Status |
 |---|---|---|---|
-| 1 | **Quick add = a search-bar-looking widget you type into** — capture a reminder the moment you remember it, without opening the app | Android widgets can't hold a real text box (a platform limit). Same trick as Google's search widget: the bar *looks* like a text field; tapping it pops up a small floating box over the home screen with the keyboard already up, type, Add, gone. The full app never opens. Mic button on the bar for voice | ⬜ |
-| 2 | **Clear "I'm listening" feedback for voice** instead of a glowing button + red text | Two options from the user: **(1) sound waves** — 3+ strings vibrating; **(2) a ChatGPT-voice-style orb** that glows and changes size, with the strings. Can be driven by the real microphone level (Android reports it live), not just a looping animation | ⬜ (pick 1 or 2) |
-| 3 | **Text fields get bigger while you type** (app and the widget pop-up) | Focused field grows (larger text, taller box, soft glow) so typing feels emphasised | ⬜ |
-| 4 | **Feed widget** — latest from the Telegram bot side: Seafile updates, last finished task, reminders | Uses HQ's Feed. Seafile/homelab messages arrive only after the SecondBrain bot hook is switched on (`deploy/secondbrain-bot-feed.md`, prepared, not applied yet) | ⬜ |
-| 5 | **Clipboard widget** — one bar to add a clip + the last 2–3 clips, tap to copy | Bar works like #1 (pop-up box). Grows to show more clips when resized | ⬜ |
-| 6 | **Swap between Personal and Work task lists, like a widget stack** | Two ways, can do both: tabs in the Today widget header (Personal · Work · All), and a per-widget space choice so two copies can sit in the launcher's own widget stack | ⬜ |
-| 7 | (found) **Widget picker shows blank previews** | Add real preview pictures so you can see each widget before adding it | ⬜ |
+| 1 | **Quick add = a search-bar-looking widget you type into** — capture a reminder the moment you remember it, without opening the app | Android widgets can't hold a real text box (a platform limit). Same trick as Google's search widget: the bar *looks* like a text field; tapping it pops up a small floating box over the home screen with the keyboard already up, type, Add, gone. The full app never opens. Mic button on the bar for voice | 🧪 |
+| 2 | **Clear "I'm listening" feedback for voice** instead of a glowing button + red text | Two options from the user: **(1) sound waves** — 3+ strings vibrating; **(2) a ChatGPT-voice-style orb** that glows and changes size, with the strings. Can be driven by the real microphone level (Android reports it live), not just a looping animation | ⬜ Picked: orb + strings |
+| 3 | **Text fields get bigger while you type** (app and the widget pop-up) | Focused field grows (larger text, taller box, soft glow) so typing feels emphasised | 🧪 |
+| 4 | **Feed widget** — latest from the Telegram bot side: Seafile updates, last finished task, reminders | Uses HQ's Feed. Seafile/homelab messages arrive only after the SecondBrain bot hook is switched on (`deploy/secondbrain-bot-feed.md`, prepared, not applied yet) | 🧪 |
+| 5 | **Clipboard widget** — one bar to add a clip + the last 2–3 clips, tap to copy | Bar works like #1 (pop-up box). Grows to show more clips when resized | 🧪 |
+| 6 | **Swap between Personal and Work task lists, like a widget stack** | Two ways, can do both: tabs in the Today widget header (Personal · Work · All), and a per-widget space choice so two copies can sit in the launcher's own widget stack | 🧪 |
+| 7 | (found) **Widget picker shows blank previews** | Add real preview pictures so you can see each widget before adding it | 🧪 |
 
 ### Bugs found on the real phone
 
 | Bug | Cause | Fix | Status |
 |---|---|---|---|
-| 🎤 in the app says "Allow the microphone for HQ to dictate" and doesn't record | Inside the app, HQ used the browser's speech feature, which the app never gave microphone access | Use the phone's own speech recognizer in the app (it also gives the live sound level for #2) | ⬜ |
+| 🎤 in the app says "Allow the microphone for HQ to dictate" and doesn't record | Inside the app, HQ used the browser's speech feature, which the app never gave microphone access | Use the phone's own speech recognizer in the app (it also gives the live sound level for #2) | 🧪 |
 
 ---
 

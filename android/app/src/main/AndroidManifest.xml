@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Voice capture with the live listening orb (asked the first time you tap 🎤). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- Which apps exist (to pick apps to lock during focus), speech + camera apps. -->
     <queries>
@@ -99,10 +101,36 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/quick_widget_info" />
         </receiver>
 
+        <receiver android:name=".ClipWidget" android:exported="true" android:label="HQ · Clipboard">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/clip_widget_info" />
+        </receiver>
+
+        <receiver android:name=".FeedWidget" android:exported="true" android:label="HQ · Feed">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/feed_widget_info" />
+        </receiver>
+
+        <receiver android:name=".WidgetTabReceiver" android:exported="false" />
+
         <service
-            android:name=".TodayWidgetService"
+            android:name=".ListWidgetService"
             android:exported="false"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <!-- Floating box over the home screen: type / say a reminder or a clip. -->
+        <activity
+            android:name=".QuickCaptureActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=".capture"
+            android:theme="@style/Theme.HQ.Floating"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
 
         <!-- Invisible: runs a widget tap (✓ done / open a task) and closes. -->
         <activity

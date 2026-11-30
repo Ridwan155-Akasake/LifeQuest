@@ -36,7 +36,7 @@ object Widget {
         if (r != null && r.first == 200) Hq.prefs(c).edit().putString("now", r.second).apply()
         val m = AppWidgetManager.getInstance(c)
         render(c, m, m.getAppWidgetIds(ComponentName(c, NowWidget::class.java)))
-        TodayWidgets.refreshAll(c)
+        HomeWidgets.refreshAll(c)
     }
 
     private fun open(c: Context, path: String, code: Int): PendingIntent =

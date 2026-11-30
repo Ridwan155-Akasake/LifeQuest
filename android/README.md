@@ -7,7 +7,8 @@ HQ in an app, plus what a website can't do on a phone:
 | **Full-screen alarms** | A reminder rings like an alarm clock over the lock screen, with Start / Done / Snooze. Unanswered → rings again every few minutes (HQ → Settings → Reminders). | Notifications, Full-screen alarms, Alarms & reminders, no battery limits |
 | **Focus lock** | While a focus timer runs, the apps you pick (YouTube, games…) show a lock screen instead of opening. | Accessibility → **HQ focus lock** → On |
 | **Lockdown** (1.1, opt-in) | While focusing, EVERY app is locked except an allow list (Phone, Messages, emergency/safety, keyboard, Settings, home screen always allowed). Red **EMERGENCY** button = instant unlock; quitting early otherwise = 30 s wait. Android's own emergency call / SOS always work. | Focus lock on + Settings → Android app → Lockdown |
-| **Widgets** | **Now** (task + START), **Today** (next 6, ✓ to finish, tap to open), **Quick add** (+ Add / 🎤). | Settings → Android app → Home-screen widgets (or long-press home → Widgets → HQ) |
+| **Widgets** | **Now** (task + START), **Today** (✓ to finish, tap to open, tabs All · Personal · Work), **Quick add** (a search bar: tap → floating box to type or 🎤), **Clipboard** (bar + latest clips, tap to copy), **Feed** (done, reminders, Telegram/homelab). |
+| **Voice** (1.2) | 🎤 in HQ or the floating box shows a glowing orb that follows your voice; words appear live. | Microphone (asked the first time) | Settings → Android app → Home-screen widgets (or long-press home → Widgets → HQ) |
 | **Dictate / photo** | 🎤 uses the phone's speech recognizer; 📷 the camera or gallery. | — |
 
 HQ → **Settings → Android app** (inside the app) shows each permission with a **Turn on** button,
@@ -60,6 +61,16 @@ and bump `versionCode` / `versionName` in `app/build.gradle.kts` first.
   completed the task in HQ (+XP) and cancelled the repeat
 - ✅ Focus lock: START in HQ → opening YouTube showed the lock screen with time left
 - ⚠️ Not yet on a real phone; dictation needs a phone with Google speech.
+
+## Tested 1.2 (emulator, Android 14, 2026-11-30)
+
+- ✅ In-app 🎤 → mic permission prompt → listening orb with the phone's recognizer running (green mic
+  dot); silence ends cleanly back to the box (no real speech on the emulator)
+- ✅ Widget picker shows real previews; Clipboard + Feed widgets pinned and drawn with data
+- ✅ Clipboard bar → floating box (keyboard up) → Save → clip at the top of the widget; tap → "Copied"
+- ✅ Today tabs: Work shows only Work tasks
+- ✅ Quick add bar → "call mom tomorrow 6pm" → saved tomorrow 18:00, Personal, key phrase applied
+- ⚠️ Not tested: real speech → words (emulator has no mic input), the orb on a real phone
 
 ## Tested 1.1 (emulator, Android 14, 2026-11-29)
 

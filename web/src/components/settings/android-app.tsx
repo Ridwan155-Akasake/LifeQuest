@@ -131,7 +131,9 @@ export function AndroidApp({ lockdown = false }: { lockdown?: boolean }) {
           {[
             { k: "now", label: "▶ Now + START" },
             { k: "today", label: "☑ Today list" },
-            { k: "quick", label: "+ Quick add / 🎤" },
+            { k: "quick", label: "🔍 Quick add bar" },
+            { k: "clip", label: "📋 Clipboard" },
+            { k: "feed", label: "📰 Feed" },
           ].map((w) => (
             <button
               key={w.k}

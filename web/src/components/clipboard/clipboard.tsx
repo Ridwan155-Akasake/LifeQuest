@@ -77,7 +77,7 @@ export function Clipboard({ clips }: { clips: Clip[] }) {
           e.preventDefault();
           if (text.trim()) save(text);
         }}
-        className="flex flex-col gap-2 rounded-card border border-line-strong bg-base-2 p-3 focus-within:border-accent"
+        className="flex flex-col gap-2 rounded-card border border-line-strong bg-base-2 p-3 transition-all duration-200 focus-within:border-accent focus-within:shadow-[0_0_0_4px_rgba(255,181,71,0.14)]"
       >
         <textarea
           value={text}
@@ -92,7 +92,7 @@ export function Clipboard({ clips }: { clips: Clip[] }) {
           maxLength={20000}
           placeholder="Paste text, a link, a code… (Ctrl+Enter to save)"
           aria-label="Text to share"
-          className="w-full resize-y bg-transparent text-sm outline-none placeholder:text-fg-faint"
+          className="w-full resize-y bg-transparent text-sm transition-all duration-200 outline-none placeholder:text-fg-faint focus:text-[17px]"
         />
         <div className="flex flex-wrap gap-2">
           <button disabled={pending || !text.trim()} className="rounded-btn bg-accent px-4 py-1.5 text-sm font-semibold text-ink disabled:opacity-40">

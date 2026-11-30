@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_bg" android:orientation="vertical" android:padding="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView style="@style/WidgetTab" android:background="@drawable/tab_on" android:text="All" android:textColor="#1B0D00" />
+        <TextView style="@style/WidgetTab" android:text="Personal" />
+        <TextView style="@style/WidgetTab" android:text="Work" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/start_bg" android:paddingHorizontal="10dp" android:paddingVertical="4dp" android:text="+ Add" android:textColor="#1B0D00" android:textSize="12sp" android:textStyle="bold" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingVertical="5dp">
+        <TextView android:layout_width="30dp" android:layout_height="30dp" android:layout_marginEnd="10dp" android:background="@drawable/check_bg" android:gravity="center" android:text="✓" android:textColor="#5BE3B5" android:textStyle="bold" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="Call the dentist" android:textColor="#EEF1FF" android:textSize="13sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="Due 3:00 PM" android:textColor="#9AA6D6" android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingVertical="5dp">
+        <TextView android:layout_width="30dp" android:layout_height="30dp" android:layout_marginEnd="10dp" android:background="@drawable/check_bg" android:gravity="center" android:text="✓" android:textColor="#5BE3B5" android:textStyle="bold" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="Send the invoice" android:textColor="#EEF1FF" android:textSize="13sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="Work · due today" android:textColor="#9AA6D6" android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingVertical="5dp">
+        <TextView android:layout_width="30dp" android:layout_height="30dp" android:layout_marginEnd="10dp" android:background="@drawable/check_bg" android:gravity="center" android:text="✓" android:textColor="#5BE3B5" android:textStyle="bold" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="Gym" android:textColor="#EEF1FF" android:textSize="13sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="Habit · every day" android:textColor="#9AA6D6" android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

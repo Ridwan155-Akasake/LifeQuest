@@ -96,7 +96,7 @@ export function MiniView({ queue, player, counts, clip, phrases }: { queue: Item
         className="flex flex-col gap-1"
       >
         <div className="flex gap-1.5 rounded-btn border border-line-strong bg-base-2 px-2 focus-within:border-accent">
-          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1500} placeholder="Add a task…" aria-label="Add a task" className="h-9 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-fg-faint" />
+          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1500} placeholder="Add a task…" aria-label="Add a task" className="h-9 min-w-0 flex-1 bg-transparent text-sm transition-all duration-200 outline-none placeholder:text-fg-faint focus:h-11 focus:text-[17px]" />
           <button disabled={pending || !text.trim()} className="text-sm font-semibold text-accent disabled:opacity-40">
             Add
           </button>

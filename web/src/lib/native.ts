@@ -21,6 +21,10 @@ export type HQNative = {
   allowApps?(): string;
   /** v1.1+: ask the launcher to add a widget (now | today | quick). false = launcher can't. */
   pinWidget?(name: string): boolean;
+  /** v1.2+: live speech recognition. Events arrive on window.__hqVoice({t:"level"|"partial"|"final"|"error"|"end"}). */
+  voiceStart?(): void;
+  voiceStop?(): void;
+  voiceCancel?(): void;
 };
 
 export const native = (): HQNative | null => (typeof window !== "undefined" ? ((window as unknown as { HQNative?: HQNative }).HQNative ?? null) : null);
