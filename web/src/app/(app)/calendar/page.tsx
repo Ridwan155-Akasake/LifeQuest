@@ -4,7 +4,7 @@ import { SpaceTag } from "@/components/views/shared";
 import { addDays, formatClock, fromDbDate, localNow, todayISO, toDbDate, zonedToUtc } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { CLOSED } from "@/lib/domain";
-import { eventsBetween, gcalConfigured } from "@/lib/gcal";
+import { eventsBetween, gcalFor } from "@/lib/gcal";
 import { getScope, inScope } from "@/lib/scope";
 
 export const metadata = { title: "Calendar" };
@@ -52,7 +52,7 @@ export default async function CalendarPage() {
           <p className="mt-1 text-sm text-fg-muted">Next two weeks: Google events and HQ tasks together.</p>
         </div>
         <Link href="/settings#calendar" className="text-sm text-fg-faint underline underline-offset-4 hover:text-fg">
-          {gcalConfigured() ? (accounts ? "Calendar settings" : "Connect Google Calendar") : "Set up Google Calendar"}
+          {(await gcalFor()) ? (accounts ? "Calendar settings" : "Connect Google Calendar") : "Set up Google Calendar"}
         </Link>
       </header>
       {days.map((d) => {

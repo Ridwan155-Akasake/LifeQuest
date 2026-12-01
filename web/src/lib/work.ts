@@ -1,7 +1,7 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 
-import { db } from "./db";
+import { db, type Tx } from "./db";
 import { addDays, fromDbDate, habitDueOn, localNow, nextDue, todayISO, toDbDate, zonedToUtc } from "./dates";
 import { parseCapture, type CapturePhrase } from "./capture";
 import { BOSS_BONUS_XP, CLOSED, DEFAULT_XP, isClosed, type Category, type TaskKind } from "./domain";
@@ -12,7 +12,7 @@ import { BOSS_BONUS_XP, CLOSED, DEFAULT_XP, isClosed, type Category, type TaskKi
  * minus RBAC/assignees/delegation (single owner).
  */
 
-type Tx = Prisma.TransactionClient;
+
 
 /**
  * The reminder moment for a task: its due date at its due time, in APP_TIMEZONE. No time →
@@ -87,7 +87,7 @@ export async function listBoards() {
 }
 
 export async function getBoard(slug: string, f: { areaId?: string; q?: string } = {}): Promise<BoardView | null> {
-  const board = await db.board.findUnique({
+  const board = await db.board.findFirst({
     where: { slug },
     include: { columns: { orderBy: { order: "asc" } } },
   });

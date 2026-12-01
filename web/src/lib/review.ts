@@ -5,6 +5,7 @@ import { db } from "./db";
 import { addDays, fromDbDate, habitDueOn, todayISO, toDbDate, weekdayOf } from "./dates";
 import { CLOSED } from "./domain";
 import type { SpaceTag } from "./play";
+import { me } from "./db";
 
 /**
  * Weekly review (Mon–Sun, in APP_TIMEZONE). Pure read model + save. Saving writes the
@@ -52,7 +53,7 @@ export async function getWeek(scope: Prisma.TaskWhereInput) {
       take: 40,
       select: { id: true, title: true, kind: true, dueOn: true, weeklyFocus: true, space },
     }),
-    db.dailyLog.findUnique({ where: { on: to }, select: { wins: true, blockers: true } }),
+    db.dailyLog.findFirst({ where: { on: to }, select: { wins: true, blockers: true } }),
     db.activity.findMany({
       where: { ...inWeek, type: { in: ["task.completed", "boss.defeated"] }, ...scoped },
       orderBy: { createdAt: "asc" },
@@ -96,7 +97,7 @@ export async function saveReview(notes: { wins: string; blockers: string }) {
   const sunday = toDbDate(addDays(weekStart(today), 6));
   const first = !(await reviewDoneThisWeek(today));
   await db.$transaction(async (tx) => {
-    await tx.dailyLog.upsert({ where: { on: sunday }, update: { wins: notes.wins || null, blockers: notes.blockers || null }, create: { on: sunday, wins: notes.wins || null, blockers: notes.blockers || null } });
+    await tx.dailyLog.upsert({ where: { userId_on: { userId: await me(), on: sunday } }, update: { wins: notes.wins || null, blockers: notes.blockers || null }, create: { on: sunday, wins: notes.wins || null, blockers: notes.blockers || null } });
     if (first) await tx.activity.create({ data: { type: "review.done", xp: REVIEW_XP, on: toDbDate(today), data: { week: weekStart(today) } } });
   });
   return { xp: first ? REVIEW_XP : 0 };

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { logoutAction } from "@/app/login/actions";
-import { requireOwner } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { formatClock, todayISO, weekdayOf } from "@/lib/dates";
 import { getPlayer } from "@/lib/play";
 import { reviewDoneThisWeek } from "@/lib/review";
@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
  * bottom. Desktop: sidebar. The PlayProvider (focus timer + rewards) wraps every page.
  */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  await requireOwner();
+  await requireUser();
   const sunday = weekdayOf(todayISO()) === "sun";
   const [boards, scope, player, reviewed] = await Promise.all([listBoards(), getScope(), getPlayer(), sunday ? reviewDoneThisWeek() : Promise.resolve(true)]);
   const spaces = scope.spaces.map(({ slug, name, color }) => ({ slug, name, color }));

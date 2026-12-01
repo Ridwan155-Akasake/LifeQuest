@@ -1,4 +1,4 @@
-import { requireOwner } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { listClips } from "@/lib/clips";
 import { getHome } from "@/lib/play";
 import { getScope, inScope } from "@/lib/scope";
@@ -13,7 +13,7 @@ export const metadata = { title: "HQ mini" };
  * popup) with the NOW task, START/Done, the next few, quick add and the latest clip.
  */
 export default async function MiniPage() {
-  await requireOwner();
+  await requireUser();
   const scope = await getScope();
   const [home, clips] = await Promise.all([getHome(inScope(scope)), listClips()]);
   // "Copy latest" = the newest clip, not a pinned one.

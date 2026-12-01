@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 
-import { isOwner } from "@/lib/auth";
+import { isSignedIn } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { saveAttachment } from "@/lib/files";
 import { defaultSpaceId, getScope } from "@/lib/scope";
@@ -13,7 +13,7 @@ import { quickCapture } from "@/lib/work";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  if (!(await isOwner())) return new Response("Unauthorized", { status: 401 });
+  if (!(await isSignedIn())) return new Response("Unauthorized", { status: 401 });
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File) || file.size === 0) return Response.json({ error: "No photo attached" }, { status: 400 });

@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
 
-import { isOwner } from "@/lib/auth";
+import { isSignedIn } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { answer, receipt, snooze } from "@/lib/nag";
 import { endFocus } from "@/lib/play";
@@ -37,7 +37,7 @@ async function finish(taskId: string) {
 }
 
 export async function POST(req: Request) {
-  if (!(await isOwner())) return new Response("Unauthorized", { status: 401 });
+  if (!(await isSignedIn())) return new Response("Unauthorized", { status: 401 });
   const parsed = input.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid action" }, { status: 400 });
   const { action, taskId, focusId } = parsed.data;

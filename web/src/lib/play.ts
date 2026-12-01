@@ -71,10 +71,10 @@ export async function endFocus(id: string, outcome: "done" | "stopped" | "stuck"
   const endedAt = new Date();
   const minutes = Math.max(0, Math.round((endedAt.getTime() - s.startedAt.getTime()) / 60_000));
   const xp = outcome === "stopped" ? 0 : Math.min(12, Math.floor(minutes / 5));
-  await db.$transaction([
-    db.focusSession.update({ where: { id }, data: { endedAt, outcome } }),
-    db.activity.create({ data: { taskId: s.taskId, type: "focus.ended", xp, on: toDbDate(todayISO()), data: { minutes, outcome, planned: s.plannedMin } } }),
-  ]);
+  await db.$transaction(async (tx) => {
+    await tx.focusSession.update({ where: { id }, data: { endedAt, outcome } });
+    await tx.activity.create({ data: { taskId: s.taskId, type: "focus.ended", xp, on: toDbDate(todayISO()), data: { minutes, outcome, planned: s.plannedMin } } });
+  });
   return { minutes, xp };
 }
 

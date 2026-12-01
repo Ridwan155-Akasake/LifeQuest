@@ -9,12 +9,22 @@ export function LoginForm() {
   return (
     <form action={action} className="mt-6 flex flex-col gap-3">
       <label className="flex flex-col gap-1">
+        <span className="font-mono text-[11px] uppercase tracking-wider text-fg-faint">Username</span>
+        <input
+          name="username"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="your username"
+          className="h-10 rounded-btn border border-line-strong bg-base px-3 text-fg outline-none placeholder:text-fg-faint focus:border-accent"
+        />
+      </label>
+      <label className="flex flex-col gap-1">
         <span className="font-mono text-[11px] uppercase tracking-wider text-fg-faint">Password</span>
         <input
           name="password"
           type="password"
           required
-          autoFocus
           autoComplete="current-password"
           className="h-10 rounded-btn border border-line-strong bg-base px-3 text-fg outline-none focus:border-accent"
         />

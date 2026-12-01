@@ -183,26 +183,29 @@ async function main() {
   }
 
   const { PrismaClient } = await import("@prisma/client");
-  const db = new PrismaClient();
+  const { scopeClient } = await import("../src/lib/db-scope");
+  // The vault is the owner's: everything imported belongs to them.
+  const raw = new PrismaClient();
+  const db = scopeClient(raw, "owner");
   const today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00.000Z");
   const toDate = (iso?: string) => (iso ? new Date(`${iso}T00:00:00.000Z`) : undefined);
   const stats = { created: 0, updated: 0, skipped: 0, steps: 0, habits: 0, stamped: 0 };
 
   try {
-    const board = await db.board.findUnique({ where: { slug: "quests" }, include: { columns: { orderBy: { order: "asc" } } } });
+    const board = await db.board.findFirst({ where: { slug: "quests" }, include: { columns: { orderBy: { order: "asc" } } } });
     if (!board) throw new Error('Board "quests" not found — run `npm run db:seed` first.');
     const columnFor = (cat: string) => board.columns.find((c) => c.category === cat) ?? board.columns[0]!;
     const doneCol = columnFor("done");
 
     for (const [order, a] of areas.entries()) {
       const area = await db.area.upsert({
-        where: { vaultId: a.vaultId },
+        where: { userId_vaultId: { userId: "owner", vaultId: a.vaultId } },
         update: { name: a.name, winCondition: a.winCondition },
         create: { vaultId: a.vaultId, vaultPath: a.rel, slug: a.slug, name: a.name, kind: a.kind, winCondition: a.winCondition, order },
       });
 
       for (const q of a.quests) {
-        const existing = await db.task.findUnique({ where: { vaultId: q.lqId }, select: { id: true, vaultHash: true, status: true } });
+        const existing = await db.task.findFirst({ where: { vaultId: q.lqId }, select: { id: true, vaultHash: true, status: true } });
         if (existing && existing.vaultHash === q.hash) {
           stats.skipped++;
           continue;
@@ -239,7 +242,7 @@ async function main() {
             claudePrompt: s.claudePrompt ?? null,
           };
           await db.task.upsert({
-            where: { vaultId: s.vaultId },
+            where: { userId_vaultId: { userId: "owner", vaultId: s.vaultId } },
             update: data,
             create: { ...data, vaultId: s.vaultId, kind: "step", parentId: quest.id, areaId: area.id, xp: 10, vaultPath: q.rel },
           });
@@ -249,7 +252,7 @@ async function main() {
         for (const h of q.habits) {
           const hid = `habit:${sha(h.title.toLowerCase()).slice(0, 12)}`;
           await db.task.upsert({
-            where: { vaultId: hid },
+            where: { userId_vaultId: { userId: "owner", vaultId: hid } },
             update: { title: h.title, recurrence: h.recurrence },
             create: { vaultId: hid, vaultPath: q.rel, kind: "habit", title: h.title, recurrence: h.recurrence, areaId: area.id, xp: 5 },
           });
@@ -264,7 +267,7 @@ async function main() {
       }
     }
   } finally {
-    await db.$disconnect();
+    await raw.$disconnect();
   }
   console.log("\nApplied:", stats);
 }

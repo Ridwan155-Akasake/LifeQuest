@@ -1,4 +1,4 @@
-import { isOwner } from "@/lib/auth";
+import { isSignedIn } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatClock } from "@/lib/dates";
 import { CLOSED } from "@/lib/domain";
@@ -11,7 +11,7 @@ import { getSettings } from "@/lib/scope";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!(await isOwner())) return new Response("Unauthorized", { status: 401 });
+  if (!(await isSignedIn())) return new Response("Unauthorized", { status: 401 });
   const s = await getSettings();
   const now = Date.now();
   const rows = await db.task.findMany({

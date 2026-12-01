@@ -1,4 +1,4 @@
-import { isOwner } from "@/lib/auth";
+import { isSignedIn } from "@/lib/auth";
 import { listClips } from "@/lib/clips";
 import { getFeed, getHome } from "@/lib/play";
 import { getScope, inScope, listSpaces } from "@/lib/scope";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 const row = (q: { id: string; title: string; reason: string; kind: string }) => ({ id: q.id, title: q.title, reason: q.reason, kind: q.kind });
 
 export async function GET() {
-  if (!(await isOwner())) return new Response("Unauthorized", { status: 401 });
+  if (!(await isSignedIn())) return new Response("Unauthorized", { status: 401 });
   const scope = await getScope();
   const [home, all, spaces, feed, clips] = await Promise.all([getHome(inScope(scope)), getHome({}), listSpaces(), getFeed({}, 30), listClips()]);
   const n = home.queue[0];

@@ -70,6 +70,23 @@ Now I'll direct what I personally need."*
 
 ---
 
+## Round — "Open to friends & family" (started 2026-12-01)
+
+User: *"Make the app available to others, but the database still needs to be my server."*
+
+| Decision | Choice | Why |
+|---|---|---|
+| Where | Separate beta copy at **lifequest.arcnir.com**, own database, same Kali server | A bug in the beta can never expose Ridwan's personal/ARCNIR data |
+| Who | Invite links only | Home server; friends & family first (Rakib) |
+| What | Core app + own Telegram bot; private integrations hidden | Keep it simple; Calendar later |
+
+| Phase | What | Status |
+|---|---|---|
+| B1 | Accounts in the code: every row has an owner, every query limited to the signed-in person, cross-user leak tests | ⬜ |
+| B2 | Admin page + invite links, /join (pick own password), change password, data export, privacy note | ⬜ |
+| B3 | Beta copy on the server + Cloudflare tunnel for lifequest.arcnir.com + beta Android app | ⬜ |
+| B4 | Invite Rakib, collect feedback | ⬜ |
+
 ## Idea backlog 💡
 
 - **Time-guess check** — compare estimates with real focus minutes ("you usually take 1.5× your guess").

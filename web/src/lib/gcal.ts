@@ -5,6 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { fromDbDate, zonedToUtc } from "./dates";
 import { CLOSED } from "./domain";
+import { currentUserId, me } from "./db";
 
 /**
  * Google Calendar, both ways (no Google SDK — plain REST).
@@ -18,6 +19,9 @@ import { CLOSED } from "./domain";
 
 const SCOPES = ["openid", "email", "https://www.googleapis.com/auth/calendar"];
 const API = "https://www.googleapis.com/calendar/v3";
+
+/** Google Calendar: owner only for now (beta members later, once the Google app is published). */
+export const gcalFor = async () => gcalConfigured() && (await currentUserId()) === "owner";
 
 export const gcalConfigured = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.APP_URL);
 const redirectUri = () => `${process.env.APP_URL!.replace(/\/$/, "")}/api/calendar/callback`;
@@ -59,12 +63,12 @@ export async function connect(code: string) {
   const t = await tokenRequest({ code, grant_type: "authorization_code", redirect_uri: redirectUri() });
   const payload = JSON.parse(Buffer.from(t.id_token!.split(".")[1]!, "base64url").toString()) as { email?: string };
   if (!payload.email) throw new Error("Google didn't say which account this is");
-  const existing = await db.calendarAccount.findUnique({ where: { email: payload.email } });
+  const existing = await db.calendarAccount.findFirst({ where: { email: payload.email } });
   const refresh = t.refresh_token ?? existing?.refreshToken;
   if (!refresh) throw new Error("Google didn't give a long-term token. Remove HQ at myaccount.google.com → Security → Third-party access, then connect again.");
   const anyWriter = await db.calendarAccount.findFirst({ where: { writeCalendarId: { not: null } }, select: { id: true } });
   const acc = await db.calendarAccount.upsert({
-    where: { email: payload.email },
+    where: { userId_email: { userId: await me(), email: payload.email } },
     update: { refreshToken: refresh, accessToken: t.access_token, expiresAt: new Date(Date.now() + (t.expires_in ?? 3600) * 1000), lastError: null },
     create: { email: payload.email, refreshToken: refresh, accessToken: t.access_token, expiresAt: new Date(Date.now() + (t.expires_in ?? 3600) * 1000) },
   });
@@ -118,7 +122,8 @@ export async function disconnect(accountId: string) {
   const a = await db.calendarAccount.findUnique({ where: { id: accountId } });
   if (!a) return;
   await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(a.refreshToken)}`, { method: "POST", signal: AbortSignal.timeout(10_000) }).catch(() => {});
-  await db.$executeRaw`UPDATE "Task" SET "gcalEventId" = NULL, "gcalAccountId" = NULL, "gcalSyncedAt" = NULL WHERE "gcalAccountId" = ${accountId}`;
+  const uid = await me();
+  await db.$executeRaw`UPDATE "Task" SET "gcalEventId" = NULL, "gcalAccountId" = NULL, "gcalSyncedAt" = NULL WHERE "gcalAccountId" = ${accountId} AND "userId" = ${uid}`;
   await db.calendarAccount.delete({ where: { id: accountId } });
 }
 
@@ -152,10 +157,10 @@ export async function pullAccount(accountId: string) {
         const end = allDay ? zonedToUtc(e.end?.date ?? e.start!.date!, "00:00") : new Date(e.end?.dateTime ?? e.start!.dateTime!);
         return { accountId, calendarId: c.id, googleId: e.id, title: (e.summary || "(no title)").slice(0, 300), start, end, allDay, location: e.location?.slice(0, 300) ?? null, link: e.htmlLink ?? null, color: c.color };
       });
-    await db.$transaction([
-      db.calendarEvent.deleteMany({ where: { accountId, calendarId: c.id, start: { gte: from, lte: to } } }),
-      db.calendarEvent.createMany({ data: rows, skipDuplicates: true }),
-    ]);
+    await db.$transaction(async (tx) => {
+      await tx.calendarEvent.deleteMany({ where: { accountId, calendarId: c.id, start: { gte: from, lte: to } } });
+      await tx.calendarEvent.createMany({ data: rows, skipDuplicates: true });
+    });
     n += rows.length;
   }
   // Calendars that were unticked: forget their events.
@@ -179,7 +184,7 @@ async function pushTask(writer: { id: string; writeCalendarId: string }, t: { id
   }
   if (gone) {
     if (t.gcalEventId) await gapi(writer.id, `/calendars/${cal}/events/${t.gcalEventId}`, { method: "DELETE" }).catch((e: { status?: number }) => { if (e.status !== 404 && e.status !== 410) throw e; });
-    await db.$executeRaw`UPDATE "Task" SET "gcalEventId" = NULL, "gcalAccountId" = NULL, "gcalSyncedAt" = now() WHERE id = ${t.id}`;
+    await db.$executeRaw`UPDATE "Task" SET "gcalEventId" = NULL, "gcalAccountId" = NULL, "gcalSyncedAt" = now() WHERE id = ${t.id} AND "userId" = ${await me()}`;
     return;
   }
   const start = zonedToUtc(fromDbDate(t.dueOn!), t.dueTime!);
@@ -203,7 +208,7 @@ async function pushTask(writer: { id: string; writeCalendarId: string }, t: { id
   }
   if (!eventId) eventId = (await gapi<{ id: string }>(writer.id, `/calendars/${cal}/events`, { method: "POST", body })).id;
   // Raw update so updatedAt doesn't move (it's how we spot tasks that changed since).
-  await db.$executeRaw`UPDATE "Task" SET "gcalEventId" = ${eventId}, "gcalAccountId" = ${writer.id}, "gcalSyncedAt" = now() WHERE id = ${t.id}`;
+  await db.$executeRaw`UPDATE "Task" SET "gcalEventId" = ${eventId}, "gcalAccountId" = ${writer.id}, "gcalSyncedAt" = now() WHERE id = ${t.id} AND "userId" = ${await me()}`;
 }
 
 /** Push changed timed tasks (and remove events for tasks that lost their time). */
@@ -212,7 +217,8 @@ export async function pushChanged(limit = 25) {
   if (!writer) return 0;
   const rows = await db.$queryRaw<{ id: string }[]>`
     SELECT id FROM "Task"
-     WHERE kind IN ('task', 'step', 'job', 'quest')
+     WHERE "userId" = ${await me()}
+       AND kind IN ('task', 'step', 'job', 'quest')
        AND ("gcalEventId" IS NOT NULL OR ("dueTime" IS NOT NULL AND "dueOn" IS NOT NULL AND "archivedAt" IS NULL AND "dueOn" >= CURRENT_DATE - 7))
        AND ("gcalSyncedAt" IS NULL OR "updatedAt" > "gcalSyncedAt")
      ORDER BY "updatedAt" DESC

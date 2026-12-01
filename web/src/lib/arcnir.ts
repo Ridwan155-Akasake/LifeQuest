@@ -5,6 +5,8 @@ import { Pool } from "pg";
 import { db } from "./db";
 import { fromDbDate, localNow, todayISO, toDbDate } from "./dates";
 import { logFeed } from "./push";
+import { getSetting, setSetting } from "./settings-store";
+import { currentUserId } from "./db";
 
 /**
  * ARCNIR import — copies your open tasks from the ARCNIR website's database (read-only)
@@ -25,18 +27,20 @@ function getPool() {
   return pool;
 }
 
+/** ARCNIR is the owner's work system: never offered to beta members. */
+export const arcnirFor = async () => arcnirConfigured() && (await currentUserId()) === "owner";
+
 export const arcnirConfigured = () => Boolean(process.env.ARCNIR_DATABASE_URL);
 
 export type ArcnirState = { userId?: string; auto?: boolean; lastImportAt?: string; lastResult?: string };
 
 export async function arcnirState(): Promise<ArcnirState> {
-  const row = await db.setting.findUnique({ where: { key: "arcnir" } });
-  return { auto: true, ...((row?.value as ArcnirState | null) ?? {}) };
+  return { auto: true, ...((await getSetting<ArcnirState>("arcnir")) ?? {}) };
 }
 
 export async function saveArcnirState(patch: Partial<ArcnirState>) {
   const value = { ...(await arcnirState()), ...patch } as Prisma.InputJsonObject;
-  await db.setting.upsert({ where: { key: "arcnir" }, update: { value }, create: { key: "arcnir", value } });
+  await setSetting("arcnir", value);
 }
 
 /** ARCNIR team members, for "which one is me". */
@@ -106,7 +110,7 @@ export async function importArcnir(): Promise<{ created: number; updated: number
   for (const r of rows) {
     const key = `arcnir:${r.id}`;
     const open = STATUSES.includes(r.status) && !r.archived;
-    const existing = await db.task.findUnique({ where: { vaultId: key }, select: { id: true, status: true, meta: true } });
+    const existing = await db.task.findFirst({ where: { vaultId: key }, select: { id: true, status: true, meta: true } });
     const parentHq = r.parent ? hqIdFor.get(r.parent) : undefined;
     if (r.parent && !parentHq) continue; // its task isn't in HQ (finished before the first import)
 

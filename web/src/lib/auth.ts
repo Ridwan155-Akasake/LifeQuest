@@ -1,64 +1,100 @@
 import "server-only";
 import crypto from "node:crypto";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
+
+import { rawDb } from "./db";
+import { sessionFromCookie } from "./session";
+
+export { SESSION_COOKIE, createSessionToken, cookieOptions } from "./session";
 
 /**
- * Single-owner auth — same scheme as the portfolio admin (Portfoli Web/lib/adminAuth.ts):
- * PBKDF2-SHA512 password check against OWNER_PASSWORD_HASH/SALT, then an HMAC-signed,
- * httpOnly session cookie. There is no users table: this app has exactly one user.
+ * Accounts.
+ *  - The owner (user id "owner") logs in with the password in .env (OWNER_PASSWORD_HASH/SALT),
+ *    username optional — exactly as before accounts existed. Only the owner is admin.
+ *  - Members join through a one-time invite link and choose their own password; we store a
+ *    PBKDF2-SHA512 hash + salt, never the password.
  */
 const ITERATIONS = 100_000;
 const KEYLEN = 64;
-const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 14; // 14 days — it's a daily-use app
-export const SESSION_COOKIE = "pp_session";
+export const OWNER_ID = "owner";
 
-export function verifyPassword(password: string): boolean {
-  const salt = process.env.OWNER_PASSWORD_SALT;
-  const expectedHex = process.env.OWNER_PASSWORD_HASH;
-  if (!salt || !expectedHex || !password) return false;
-  const actual = crypto.pbkdf2Sync(password, Buffer.from(salt, "hex"), ITERATIONS, KEYLEN, "sha512");
-  const expected = Buffer.from(expectedHex, "hex");
+const pbkdf2 = (password: string, saltHex: string) => crypto.pbkdf2Sync(password, Buffer.from(saltHex, "hex"), ITERATIONS, KEYLEN, "sha512");
+
+function matches(password: string, saltHex: string | null | undefined, hashHex: string | null | undefined) {
+  if (!saltHex || !hashHex || !password) return false;
+  const actual = pbkdf2(password, saltHex);
+  const expected = Buffer.from(hashHex, "hex");
   return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
 }
 
-function secret(): string {
-  const s = process.env.OWNER_SESSION_SECRET;
-  if (!s || s.length < 32) throw new Error("OWNER_SESSION_SECRET is missing or too short (run npm run hash-password)");
-  return s;
+export function hashPassword(password: string): { passwordHash: string; passwordSalt: string } {
+  const salt = crypto.randomBytes(16).toString("hex");
+  return { passwordHash: pbkdf2(password, salt).toString("hex"), passwordSalt: salt };
 }
 
-const sign = (payload: string) => crypto.createHmac("sha256", secret()).update(payload).digest("hex");
-
-export function createSessionToken(): { token: string; expires: Date } {
-  const exp = Date.now() + SESSION_TTL_MS;
-  const payload = `owner.${exp}`;
-  return { token: `${payload}.${sign(payload)}`, expires: new Date(exp) };
+/** Owner password from .env (kept for the owner, and for old callers). */
+export function verifyPassword(password: string): boolean {
+  return matches(password, process.env.OWNER_PASSWORD_SALT, process.env.OWNER_PASSWORD_HASH);
 }
 
-export function verifySessionToken(token?: string | null): boolean {
-  if (!token) return false;
-  const parts = token.split(".");
-  if (parts.length !== 3) return false;
-  const [who, expStr, sig] = parts as [string, string, string];
-  let expected: Buffer;
-  try {
-    expected = Buffer.from(sign(`${who}.${expStr}`), "hex");
-  } catch {
-    return false;
+export const normalizeUsername = (u: string) => u.trim().toLowerCase();
+export const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{1,29}$/;
+
+/** Check a login. Blank username (or the owner's) → the .env password. Returns the user or null. */
+export async function checkLogin(username: string, password: string) {
+  const u = normalizeUsername(username);
+  if (!u || u === OWNER_ID || u === (process.env.OWNER_USERNAME ?? "").toLowerCase()) {
+    if (!verifyPassword(password)) return null;
+    return rawDb.user.upsert({ where: { id: OWNER_ID }, update: {}, create: { id: OWNER_ID, username: OWNER_ID, name: "Owner", role: "owner" } });
   }
-  const got = Buffer.from(sig, "hex");
-  if (got.length !== expected.length || !crypto.timingSafeEqual(got, expected)) return false;
-  const exp = Number(expStr);
-  return who === "owner" && Number.isFinite(exp) && Date.now() <= exp;
+  const user = await rawDb.user.findUnique({ where: { username: u } });
+  // Same work whether or not the user exists, so timing doesn't reveal usernames.
+  const ok = matches(password, user?.passwordSalt ?? "00", user?.passwordHash ?? "00");
+  if (!user || !ok || user.disabledAt) return null;
+  return user;
 }
 
-export async function isOwner(): Promise<boolean> {
-  const jar = await cookies();
-  return verifySessionToken(jar.get(SESSION_COOKIE)?.value);
+export type SessionUser = { id: string; username: string; name: string; role: string };
+
+/**
+ * The signed-in user, checked against the database (exists, not disabled, password not
+ * changed since this cookie). Cached for the request.
+ */
+export const getUser = cache(async (): Promise<SessionUser | null> => {
+  const s = await sessionFromCookie();
+  if (!s) return null;
+  const user = await rawDb.user.findUnique({ where: { id: s.userId }, select: { id: true, username: true, name: true, role: true, disabledAt: true, sessionVersion: true, lastSeenAt: true } });
+  if (!user || user.disabledAt || user.sessionVersion !== s.sessionVersion) {
+    // Legacy owner cookie before the owner row exists (first run after the upgrade).
+    if (!user && s.userId === OWNER_ID && s.sessionVersion === 0) {
+      const o = await rawDb.user.upsert({ where: { id: OWNER_ID }, update: {}, create: { id: OWNER_ID, username: OWNER_ID, name: "Owner", role: "owner" } });
+      return { id: o.id, username: o.username, name: o.name, role: o.role };
+    }
+    return null;
+  }
+  if (!user.lastSeenAt || Date.now() - user.lastSeenAt.getTime() > 10 * 60_000) {
+    await rawDb.user.update({ where: { id: user.id }, data: { lastSeenAt: new Date() } }).catch(() => {});
+  }
+  return { id: user.id, username: user.username, name: user.name, role: user.role };
+});
+
+export const isSignedIn = async () => !!(await getUser());
+
+/** Gate for every page and server action. Pages redirect; actions get a thrown redirect. */
+export async function requireUser(): Promise<SessionUser> {
+  const u = await getUser();
+  if (!u) redirect("/login");
+  return u;
 }
 
-/** Gate for every page and server action. Pages redirect; actions get a thrown error. */
-export async function requireOwner(): Promise<void> {
-  if (!(await isOwner())) redirect("/login");
+export const isAdmin = async () => (await getUser())?.role === "owner";
+
+export async function requireAdmin(): Promise<SessionUser> {
+  const u = await requireUser();
+  if (u.role !== "owner") redirect("/");
+  return u;
 }
+
+/** True when the signed-in user is the owner (Ridwan): unlocks his private integrations. */
+export const isOwnerUser = async () => (await getUser())?.id === OWNER_ID;

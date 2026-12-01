@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isOwner } from "@/lib/auth";
+import { isSignedIn } from "@/lib/auth";
 import { addClip, CLIP_MAX } from "@/lib/clips";
 import { formatClock, relativeDue, todayISO } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 const input = z.object({ mode: z.enum(["task", "clip"]), text: z.string().trim().min(1, "Type something first").max(CLIP_MAX) });
 
 export async function POST(req: Request) {
-  if (!(await isOwner())) return new Response("Unauthorized", { status: 401 });
+  if (!(await isSignedIn())) return new Response("Unauthorized", { status: 401 });
   const parsed = input.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: parsed.error.issues[0]?.message ?? "Invalid" }, { status: 400 });
   const { mode, text } = parsed.data;

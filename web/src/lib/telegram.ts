@@ -1,6 +1,8 @@
 import "server-only";
 
 import { db } from "./db";
+import { deleteSetting, getSetting, setSetting } from "./settings-store";
+import { currentUserId } from "./db";
 
 /**
  * Telegram, per HQ install. The bot can be set in Settings (stored in the DB, so a beta
@@ -14,9 +16,10 @@ import { db } from "./db";
 export type TelegramConfig = { token: string; chatId: string; source: "settings" | "env" };
 
 export async function telegramConfig(): Promise<TelegramConfig | null> {
-  const row = await db.setting.findUnique({ where: { key: "telegram" } });
-  const v = (row?.value ?? {}) as { token?: string; chatId?: string };
+  const v = (await getSetting<{ token?: string; chatId?: string }>("telegram")) ?? {};
   if (v.token && v.chatId) return { token: v.token, chatId: v.chatId, source: "settings" };
+  // The .env bot is the owner's (SecondBrain). Beta users only ever use their own bot.
+  if ((await currentUserId()) !== "owner") return null;
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
   return token && chatId ? { token, chatId, source: "env" } : null;
@@ -24,11 +27,11 @@ export async function telegramConfig(): Promise<TelegramConfig | null> {
 
 export async function saveTelegram(token: string, chatId: string) {
   const value = { token, chatId };
-  await db.setting.upsert({ where: { key: "telegram" }, update: { value }, create: { key: "telegram", value } });
+  await setSetting("telegram", value);
 }
 
 export async function clearTelegram() {
-  await db.setting.deleteMany({ where: { key: "telegram" } });
+  await deleteSetting("telegram");
 }
 
 async function call<T>(token: string, method: string, body?: object): Promise<{ ok: boolean; result?: T; description?: string }> {

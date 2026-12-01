@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 
-import { isOwner } from "@/lib/auth";
+import { isSignedIn } from "@/lib/auth";
 import { connect } from "@/lib/gcal";
 
 /** GET /api/calendar/callback — Google sends you back here after "Allow". */
@@ -13,7 +13,7 @@ const back = (q: string) => {
 };
 
 export async function GET(req: Request) {
-  if (!(await isOwner())) return new Response("Unauthorized", { status: 401 });
+  if (!(await isSignedIn())) return new Response("Unauthorized", { status: 401 });
   const url = new URL(req.url);
   const jar = await cookies();
   const expected = jar.get("hq_gcal_state")?.value ?? "";

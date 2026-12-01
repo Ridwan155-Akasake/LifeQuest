@@ -5,8 +5,8 @@ import { cookies } from "next/headers";
 import { after } from "next/server";
 import { z } from "zod";
 
-import { requireOwner } from "./auth";
-import { db } from "./db";
+import { isOwnerUser, requireUser } from "./auth";
+import { db, me } from "./db";
 import { todayISO, toDbDate } from "./dates";
 import { CATEGORIES, columnInput, createTaskInput, detailsInput, ENERGIES, FOCUS_OUTCOMES, id, settingsInput, spaceInput, telegramInput, updateTaskInput, type Result } from "./domain";
 import { receipt } from "./nag";
@@ -27,7 +27,7 @@ import * as work from "./work";
  * optimistic change and say why (ARCNIR pattern).
  */
 async function run(fn: () => Promise<unknown>, paths: string[] = ["/"]): Promise<Result> {
-  await requireOwner();
+  await requireUser();
   try {
     await fn();
     for (const p of paths) revalidatePath(p, "layout");
@@ -63,7 +63,7 @@ export async function setStepDoneAction(stepId: string, done: boolean) {
  * Also returns XP gained and the player's level afterwards, for the reward screen.
  */
 export async function setTaskDoneAction(taskId: string, done: boolean): Promise<Result<work.DoneResult & { player: play.Player; reward: string | null }>> {
-  await requireOwner();
+  await requireUser();
   try {
     const tid = id.parse(taskId);
     const before = await db.task.findUnique({ where: { id: tid }, select: { title: true, kind: true, status: true, reward: true, space: { select: { name: true } } } });
@@ -83,7 +83,7 @@ export async function setTaskDoneAction(taskId: string, done: boolean): Promise<
  * details panel. Returns the new task so the box can start a focus timer on it ("now!").
  */
 export async function quickCaptureAction(text: string, details?: unknown): Promise<Result<{ id: string; title: string; estimateMin: number | null; startNow: boolean; steps: number }>> {
-  await requireOwner();
+  await requireUser();
   try {
     const scope = await getScope();
     const extra = details ? detailsInput.extend({ steps: z.array(z.string().trim().min(1).max(200)).max(30).optional() }).parse(details) : {};
@@ -97,7 +97,7 @@ export async function quickCaptureAction(text: string, details?: unknown): Promi
 }
 
 export async function setHabitCheckedAction(habitId: string, checked: boolean): Promise<Result<{ xp: number; player: play.Player }>> {
-  await requireOwner();
+  await requireUser();
   try {
     const hid = id.parse(habitId);
     const wasDone = await db.habitCheck.findFirst({ where: { taskId: hid, on: toDbDate(todayISO()) }, select: { id: true } });
@@ -134,7 +134,7 @@ export async function deleteColumnAction(columnId: string) {
 
 /** Header space switcher. Per device (cookie), so the phone can sit on Work while the PC shows All. */
 export async function setActiveSpaceAction(slug: string) {
-  await requireOwner();
+  await requireUser();
   const value = z.string().regex(/^[a-z0-9-]{1,40}$/).parse(slug);
   (await cookies()).set(SPACE_COOKIE, value, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true, secure: process.env.COOKIE_SECURE !== "false" });
   revalidatePath("/", "layout");
@@ -156,7 +156,7 @@ export async function createSpaceAction(input: unknown) {
     const s = spaceInput.parse(input);
     const base = s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "space";
     let slug = base;
-    for (let i = 2; await db.space.findUnique({ where: { slug } }); i++) slug = `${base}-${i}`;
+    for (let i = 2; await db.space.findFirst({ where: { slug } }); i++) slug = `${base}-${i}`;
     if (slug === "all") slug = "all-space";
     const last = await db.space.findFirst({ orderBy: { order: "desc" }, select: { order: true } });
     await db.space.create({ data: { ...s, slug, order: (last?.order ?? -1) + 1 } });
@@ -171,18 +171,18 @@ export async function updateSpaceAction(spaceId: string, input: unknown) {
 export async function archiveSpaceAction(spaceId: string) {
   return run(async () => {
     const sid = id.parse(spaceId);
-    const personal = await db.space.findUnique({ where: { slug: "personal" }, select: { id: true } });
+    const personal = await db.space.findFirst({ where: { slug: "personal" }, select: { id: true } });
     if (!personal || personal.id === sid) throw new Error("Personal is the home space and can't be removed.");
-    await db.$transaction([
-      db.task.updateMany({ where: { spaceId: sid }, data: { spaceId: personal.id } }),
-      db.area.updateMany({ where: { spaceId: sid }, data: { spaceId: personal.id } }),
-      db.space.update({ where: { id: sid }, data: { archivedAt: new Date() } }),
-    ]);
+    await db.$transaction(async (tx) => {
+      await tx.task.updateMany({ where: { spaceId: sid }, data: { spaceId: personal.id } });
+      await tx.area.updateMany({ where: { spaceId: sid }, data: { spaceId: personal.id } });
+      await tx.space.update({ where: { id: sid }, data: { archivedAt: new Date() } });
+    });
   });
 }
 
 export async function startFocusAction(taskId: string | null, minutes: number): Promise<Result<{ id: string; startedAt: string; plannedMin: number }>> {
-  await requireOwner();
+  await requireUser();
   try {
     const data = await play.startFocus(taskId === null ? null : id.parse(taskId), z.number().int().min(1).max(180).parse(minutes));
     return { ok: true, data };
@@ -192,7 +192,7 @@ export async function startFocusAction(taskId: string | null, minutes: number): 
 }
 
 export async function endFocusAction(sessionId: string, outcome: string): Promise<Result<{ minutes: number; xp: number }>> {
-  await requireOwner();
+  await requireUser();
   try {
     const data = await play.endFocus(id.parse(sessionId), z.enum(FOCUS_OUTCOMES).parse(outcome));
     revalidatePath("/", "layout");
@@ -215,7 +215,7 @@ export async function addStepsAction(taskId: string, titles: string[]) {
 
 /** Check a bot token and say which bot it is. */
 export async function checkBotAction(token: string): Promise<Result<{ username: string }>> {
-  await requireOwner();
+  await requireUser();
   const t = telegramInput.shape.token.safeParse(token);
   if (!t.success) return { ok: false, error: t.error.issues[0]?.message ?? "Invalid token" };
   const r = await tg.botName(t.data);
@@ -224,7 +224,7 @@ export async function checkBotAction(token: string): Promise<Result<{ username: 
 
 /** After the user pressed Start on their new bot: find their chat id. */
 export async function findChatIdAction(token: string): Promise<Result<{ chatId: string; name: string }>> {
-  await requireOwner();
+  await requireUser();
   const t = telegramInput.shape.token.safeParse(token);
   if (!t.success) return { ok: false, error: t.error.issues[0]?.message ?? "Invalid token" };
   const r = await tg.findChatId(t.data);
@@ -254,7 +254,7 @@ export async function testTelegramAction() {
 
 /** The app's local focus timer asks: still running, and for how long? (A notification button may have changed it.) */
 export async function focusStatusAction(sessionId: string): Promise<Result<{ ended: boolean; plannedMin: number }>> {
-  await requireOwner();
+  await requireUser();
   const f = await db.focusSession.findUnique({ where: { id: id.parse(sessionId) }, select: { endedAt: true, plannedMin: true } });
   return f ? { ok: true, data: { ended: !!f.endedAt, plannedMin: f.plannedMin } } : { ok: true, data: { ended: true, plannedMin: 0 } };
 }
@@ -267,7 +267,8 @@ export async function setFocusLengthAction(sessionId: string, minutes: number) {
 // ── ARCNIR import ────────────────────────────────────────────────────────────
 
 export async function importArcnirAction(): Promise<Result<{ created: number; updated: number; closed: number; total: number }>> {
-  await requireOwner();
+  if (!(await isOwnerUser())) return { ok: false, error: "Not available on this account." };
+  await requireUser();
   try {
     const data = await arcnir.importArcnir();
     revalidatePath("/", "layout");
@@ -278,13 +279,14 @@ export async function importArcnirAction(): Promise<Result<{ created: number; up
 }
 
 export async function saveArcnirAction(input: unknown) {
+  if (!(await isOwnerUser())) return { ok: false, error: "Not available on this account." };
   return run(() => arcnir.saveArcnirState(z.object({ userId: z.string().min(1).max(64).optional(), auto: z.boolean().optional() }).parse(input)), ["/settings"]);
 }
 
 // ── Weekly review ────────────────────────────────────────────────────────────
 
 export async function saveReviewAction(input: unknown): Promise<Result<{ xp: number; player: play.Player }>> {
-  await requireOwner();
+  await requireUser();
   try {
     const notes = z.object({ wins: z.string().max(4000), blockers: z.string().max(4000) }).parse(input);
     const r = await review.saveReview(notes);
@@ -304,6 +306,7 @@ export async function setWeeklyFocusAction(taskId: string, on: boolean) {
 // ── Google Calendar ──────────────────────────────────────────────────────────
 
 export async function setCalendarShownAction(accountId: string, calendarId: string, shown: boolean) {
+  if (!(await isOwnerUser())) return { ok: false, error: "Not available on this account." };
   return run(async () => {
     const a = await db.calendarAccount.findUniqueOrThrow({ where: { id: id.parse(accountId) }, select: { calendars: true } });
     const cals = (a.calendars as unknown as gcal.CalInfo[]).map((c) => (c.id === calendarId ? { ...c, selected: z.boolean().parse(shown) } : c));
@@ -314,21 +317,25 @@ export async function setCalendarShownAction(accountId: string, calendarId: stri
 
 /** Which calendar HQ's timed tasks go to. Moving it re-pushes everything (old events are removed). */
 export async function setWriteCalendarAction(accountId: string, calendarId: string) {
+  if (!(await isOwnerUser())) return { ok: false, error: "Not available on this account." };
   return run(async () => {
     const aid = id.parse(accountId);
-    await db.$transaction([
-      db.calendarAccount.updateMany({ where: { NOT: { id: aid } }, data: { writeCalendarId: null } }),
-      db.calendarAccount.update({ where: { id: aid }, data: { writeCalendarId: z.string().min(1).max(300).parse(calendarId) } }),
-    ]);
-    await db.$executeRaw`UPDATE "Task" SET "gcalSyncedAt" = NULL WHERE "gcalEventId" IS NOT NULL OR "dueTime" IS NOT NULL`;
+    await db.$transaction(async (tx) => {
+      await tx.calendarAccount.updateMany({ where: { NOT: { id: aid } }, data: { writeCalendarId: null } });
+      await tx.calendarAccount.update({ where: { id: aid }, data: { writeCalendarId: z.string().min(1).max(300).parse(calendarId) } });
+    });
+    const uid = await me();
+    await db.$executeRaw`UPDATE "Task" SET "gcalSyncedAt" = NULL WHERE "userId" = ${uid} AND ("gcalEventId" IS NOT NULL OR "dueTime" IS NOT NULL)`;
   }, ["/settings"]);
 }
 
 export async function disconnectCalendarAction(accountId: string) {
+  if (!(await isOwnerUser())) return { ok: false, error: "Not available on this account." };
   return run(() => gcal.disconnect(id.parse(accountId)), ["/settings", "/calendar"]);
 }
 
 export async function syncCalendarsNowAction() {
+  if (!(await isOwnerUser())) return { ok: false, error: "Not available on this account." };
   return run(async () => {
     await db.calendarAccount.updateMany({ data: { syncedAt: null } });
     await gcal.syncCalendars();
@@ -366,7 +373,7 @@ export async function addStarterRoutinesAction() {
 }
 
 export async function tickRoutineAction(routineId: string, itemId: string, on: boolean): Promise<Result<{ xp: number; done: boolean; player: play.Player }>> {
-  await requireOwner();
+  await requireUser();
   try {
     const res = await routines.tickRoutine(id.parse(routineId), z.string().min(1).max(20).parse(itemId), z.boolean().parse(on));
     revalidatePath("/", "layout");

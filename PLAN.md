@@ -199,7 +199,18 @@ User wants HQ to be ADHD-friendly: motivating, pushy, fluid. Mockups: https://cl
 | R5 ✅  Feed: FeedItem table; HQ logs reminders/check-ins/digests/receipts; bot forwards Telegram chat to HQ (`/api/feed/ingest`) since only one process can read the bot's updates | web + bot (small change) |
 | R6 | Android app (Capacitor, sideloaded APK): full-screen alarm (full-screen intent), focus lock (app blocker), home-screen widget | Android |
 
-## 10. Beta for friends & family (decided 2026-11-28, NOT started)
+## 10. Beta for friends & family (decided 2026-11-28, STARTED 2026-12-01)
+
+**Decided 2026-12-01:** a *separate beta copy* on the same Kali server (same code, own database,
+own secrets) at lifequest.arcnir.com; hq.ridwansharif.com stays Ridwan-only. Invite links only
+(Admin page → one-time /join link → invitee picks their own password). Beta users get the core
+app + their own Telegram bot; Ridwan's private integrations (ARCNIR import, SecondBrain feed,
+homelab alerts, Google Calendar for now) stay hidden. Beta Android build installs next to HQ.
+Phases: B1 multi-user code (User/Invite, userId on every table, per-request scoped Prisma client,
+cross-user leak tests) → B2 invite/join/admin/account/export/privacy → B3 beta deploy
+(~/lifequest-beta compose project, own DB + VAPID + secrets, Cloudflare tunnel in the arcnir.com
+account, beta APK flavor) → B4 invite Rakib.
+
 
 Ridwan uses HQ alone first to get a feel for it. Later: **lifequest.arcnir.com**, a closed beta for friends & family (Rakib first).
 

@@ -1,7 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
-import { isOwner } from "@/lib/auth";
+import { isSignedIn } from "@/lib/auth";
 
 /**
  * GET /api/app/android — download the HQ Android app (owner only). The APK is copied to the
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 const APK = path.join(process.env.DOWNLOAD_DIR || "/app/downloads", "hq.apk");
 
 export async function GET() {
-  if (!(await isOwner())) return new Response("Unauthorized", { status: 401 });
+  if (!(await isSignedIn())) return new Response("Unauthorized", { status: 401 });
   try {
     const s = await stat(APK);
     return new Response(new Uint8Array(await readFile(APK)), {

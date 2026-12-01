@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { runAs } from "@/lib/db";
 import { logFeed } from "@/lib/push";
 import { getScope, defaultSpaceId } from "@/lib/scope";
 import { quickCapture } from "@/lib/work";
@@ -41,6 +42,11 @@ export async function POST(req: Request) {
   const parsed = input.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: parsed.error.issues[0]?.message ?? "Invalid body" }, { status: 400 });
   const { kind, text, at, capture } = parsed.data;
+  // The bot and homelab alerts belong to the owner (Ridwan) only.
+  return runAs("owner", () => ingest(kind, text, at, capture));
+}
+
+async function ingest(kind: z.infer<typeof input>["kind"], text: string, at?: string, capture?: boolean) {
 
   let task: { id: string; title: string } | null = null;
   if (capture && kind === "telegram.in") {

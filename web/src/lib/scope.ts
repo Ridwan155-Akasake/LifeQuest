@@ -5,6 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { localNow, weekdayOf } from "./dates";
 import { DEFAULT_SETTINGS, settingsInput, type Settings } from "./domain";
+import { getSetting, setSetting } from "./settings-store";
 
 /**
  * "Where am I looking?" — the active space (per device, a cookie) and the owner's settings
@@ -16,14 +17,14 @@ export const SPACE_COOKIE = "hq_space";
 export type SpaceView = { id: string; slug: string; name: string; color: string; workHoursOnly: boolean };
 
 export async function getSettings(): Promise<Settings> {
-  const row = await db.setting.findUnique({ where: { key: "app" } });
-  const parsed = settingsInput.safeParse({ ...DEFAULT_SETTINGS, ...((row?.value as object | null) ?? {}) });
+  const saved = await getSetting<object>("app");
+  const parsed = settingsInput.safeParse({ ...DEFAULT_SETTINGS, ...(saved ?? {}) });
   return parsed.success ? parsed.data : DEFAULT_SETTINGS;
 }
 
 export async function saveSettings(patch: Partial<Settings>) {
   const next = settingsInput.parse({ ...(await getSettings()), ...patch });
-  await db.setting.upsert({ where: { key: "app" }, update: { value: next }, create: { key: "app", value: next } });
+  await setSetting("app", next);
   return next;
 }
 

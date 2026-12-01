@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 
-import { db } from "@/lib/db";
+import { db, rawDb, runAs } from "@/lib/db";
 import { formatClock, localNow, toDbDate, weekdayOf } from "@/lib/dates";
 import { reviewDoneThisWeek } from "@/lib/review";
 import { maybeAutoImport } from "@/lib/arcnir";
@@ -28,10 +28,27 @@ function authorized(req: Request): boolean {
 export async function POST(req: Request) {
   if (!authorized(req)) return new Response("Forbidden", { status: 403 });
 
+  // Accounts: everything below runs once per person, limited to their own data (runAs).
+  const users = await rawDb.user.findMany({ where: { disabledAt: null }, select: { id: true }, orderBy: { createdAt: "asc" } });
+  const results: Record<string, unknown> = {};
+  for (const u of users) {
+    try {
+      results[u.id] = await runAs(u.id, () => tickFor(u.id));
+    } catch (e) {
+      results[u.id] = { error: e instanceof Error ? e.message : String(e) };
+    }
+  }
+  return Response.json(users.length === 1 ? results[users[0]!.id] : results);
+}
+
+/** One person's tick: reminders, nags, heads-ups, check-ins, calendar, digest, review nudge. */
+async function tickFor(userId: string) {
+
   const headsUps = await runHeadsUps();
   const r = await runReminders();
   const checkins = await runFocusCheckins();
-  const arcnir = await maybeAutoImport();
+  // ARCNIR import is the owner's only.
+  const arcnir = userId === "owner" ? await maybeAutoImport() : "n/a";
   const calendar = await syncCalendars();
 
   // Morning digest, once per day at DIGEST_TIME (default 08:00) or the first tick after.
@@ -76,5 +93,5 @@ export async function POST(req: Request) {
     }
   }
 
-  return Response.json({ ...r, headsUps, checkins, arcnir, calendar, digest, review });
+  return { ...r, headsUps, checkins, arcnir, calendar, digest, review };
 }

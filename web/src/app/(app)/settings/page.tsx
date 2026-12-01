@@ -6,13 +6,14 @@ import { ArcnirSettings } from "@/components/settings/arcnir";
 import { CalendarSettings } from "@/components/settings/calendar";
 import { RemindersEditor } from "@/components/settings/reminders";
 import { TelegramSetup } from "@/components/settings/telegram-setup";
-import { arcnirConfigured, arcnirState, arcnirUsers, lastImportLabel } from "@/lib/arcnir";
+import { arcnirFor, arcnirState, arcnirUsers, lastImportLabel } from "@/lib/arcnir";
 import { db } from "@/lib/db";
-import { gcalConfigured } from "@/lib/gcal";
+import { gcalFor } from "@/lib/gcal";
 import { localNow } from "@/lib/dates";
 import { vapidPublicKey } from "@/lib/push";
 import { getSettings } from "@/lib/scope";
 import { telegramConfig } from "@/lib/telegram";
+import { isOwnerUser } from "@/lib/auth";
 
 export const metadata = { title: "Settings" };
 
@@ -26,7 +27,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   ]);
   const calAccounts = await db.calendarAccount.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, email: true, calendars: true, writeCalendarId: true, syncedAt: true, lastError: true } });
   const ago = (d: Date | null) => (d ? `${localNow(undefined, d).date.slice(5)} ${String(Math.floor(localNow(undefined, d).minutes / 60)).padStart(2, "0")}:${String(localNow(undefined, d).minutes % 60).padStart(2, "0")}` : "never");
-  const arcnirOn = arcnirConfigured();
+  const arcnirOn = await arcnirFor();
+  const owner = await isOwnerUser();
+  const gcalOn = await gcalFor();
   const [arc, arcUsers] = await Promise.all([arcnirState(), arcnirOn ? arcnirUsers().catch(() => []) : Promise.resolve([])]);
   const arcUser = arc.userId ?? arcUsers.find((u) => /^ridwan/i.test(u.name))?.id ?? null;
   const digest = process.env.DIGEST_TIME || "08:00";
@@ -101,19 +104,23 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <Toggle k="streakFreeze" value={settings.streakFreeze} title="Streak freeze" body="Miss one day in any seven and the streak survives (🧊). One bad day shouldn’t wipe weeks of effort." />
       </section>
 
-      <section id="arcnir" className="rounded-card border border-line p-5">
-        <h2 className="mb-3 text-lg font-semibold">ARCNIR</h2>
-        <ArcnirSettings connected={arcnirOn} users={arcUsers} userId={arcUser} auto={arc.auto !== false} last={lastImportLabel(arc)} lastResult={arc.lastResult ?? null} />
-      </section>
+      {owner && (
+        <section id="arcnir" className="rounded-card border border-line p-5">
+          <h2 className="mb-3 text-lg font-semibold">ARCNIR</h2>
+          <ArcnirSettings connected={arcnirOn} users={arcUsers} userId={arcUser} auto={arc.auto !== false} last={lastImportLabel(arc)} lastResult={arc.lastResult ?? null} />
+        </section>
+      )}
 
-      <section id="calendar" className="rounded-card border border-line p-5">
-        <h2 className="mb-3 text-lg font-semibold">Google Calendar</h2>
-        <CalendarSettings
-          configured={gcalConfigured()}
-          accounts={calAccounts.map((a) => ({ id: a.id, email: a.email, calendars: a.calendars as never, writeCalendarId: a.writeCalendarId, synced: ago(a.syncedAt), lastError: a.lastError }))}
-          flash={q.gcal ? { ok: q.gcal === "ok", msg: q.msg ?? "" } : null}
-        />
-      </section>
+      {owner && (
+        <section id="calendar" className="rounded-card border border-line p-5">
+          <h2 className="mb-3 text-lg font-semibold">Google Calendar</h2>
+          <CalendarSettings
+            configured={gcalOn}
+            accounts={calAccounts.map((a) => ({ id: a.id, email: a.email, calendars: a.calendars as never, writeCalendarId: a.writeCalendarId, synced: ago(a.syncedAt), lastError: a.lastError }))}
+            flash={q.gcal ? { ok: q.gcal === "ok", msg: q.msg ?? "" } : null}
+          />
+        </section>
+      )}
 
       <section id="telegram" className="rounded-card border border-line p-5">
         <h2 className="mb-3 text-lg font-semibold">Telegram</h2>
