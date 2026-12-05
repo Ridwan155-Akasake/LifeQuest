@@ -335,7 +335,7 @@ export default async function HelpPage() {
       <H id="account">Settings, account & privacy</H>
       <ul>
         <li>
-          <b>Settings → Account</b>: your name, change password, <b>sign out everywhere</b>, and <b>download all your data</b>.
+          <b>Settings → Account</b>: your name, change password, <b>download all your data</b>, and <b>Signed in on</b> — every phone and computer using your account, with when it was last active. Rename one (“Work laptop”) or <b>Sign out</b> a lost phone from anywhere; <b>Sign out everywhere else</b> does all of them at once.
         </li>
         <li>Settings also has: home screen style, spaces, work hours, notifications, reminders, key phrases, reward menu, streak freeze, Telegram, Android app.</li>
         <li>

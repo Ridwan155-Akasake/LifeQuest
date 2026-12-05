@@ -7,6 +7,7 @@ import { maybeAutoImport } from "@/lib/arcnir";
 import { syncCalendars } from "@/lib/gcal";
 import { runFocusCheckins, runHeadsUps, runReminders } from "@/lib/nag";
 import { runTrackerReminders } from "@/lib/trackers";
+import { pruneDeviceSessions } from "@/lib/devices";
 import { notify } from "@/lib/push";
 import { getToday } from "@/lib/work";
 
@@ -32,6 +33,7 @@ export async function POST(req: Request) {
   // Accounts: everything below runs once per person, limited to their own data (runAs).
   const users = await rawDb.user.findMany({ where: { disabledAt: null }, select: { id: true }, orderBy: { createdAt: "asc" } });
   const results: Record<string, unknown> = {};
+  await pruneDeviceSessions().catch(() => {}); // expired sign-ins leave the device list
   for (const u of users) {
     try {
       results[u.id] = await runAs(u.id, () => tickFor(u.id));

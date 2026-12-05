@@ -3,9 +3,10 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { rawDb } from "./db";
+import { checkDeviceSession } from "./devices";
 import { sessionFromCookie } from "./session";
 
-export { SESSION_COOKIE, createSessionToken, cookieOptions } from "./session";
+export { SESSION_COOKIE, cookieOptions } from "./session";
 export { checkLogin, hashPassword, normalizeUsername, OWNER_ID, USERNAME_RE, verifyPassword } from "./passwords";
 import { OWNER_ID } from "./passwords";
 
@@ -20,11 +21,13 @@ export type SessionUser = { id: string; username: string; name: string; role: st
 
 /**
  * The signed-in user, checked against the database (exists, not disabled, password not
- * changed since this cookie). Cached for the request.
+ * changed since this cookie, this device not signed out from the device list). Cached for the
+ * request.
  */
 export const getUser = cache(async (): Promise<SessionUser | null> => {
   const s = await sessionFromCookie();
   if (!s) return null;
+  if (s.sid && !(await checkDeviceSession(s.sid, s.userId))) return null;
   const user = await rawDb.user.findUnique({ where: { id: s.userId }, select: { id: true, username: true, name: true, role: true, disabledAt: true, sessionVersion: true, lastSeenAt: true } });
   if (!user || user.disabledAt || user.sessionVersion !== s.sessionVersion) {
     // Legacy owner cookie before the owner row exists (first run after the upgrade).
@@ -41,6 +44,9 @@ export const getUser = cache(async (): Promise<SessionUser | null> => {
 });
 
 export const isSignedIn = async () => !!(await getUser());
+
+/** This device's session id (null for an older cookie that predates the device list). */
+export const currentSessionId = cache(async () => (await sessionFromCookie())?.sid ?? null);
 
 /** Gate for every page and server action. Pages redirect; actions get a thrown redirect. */
 export async function requireUser(): Promise<SessionUser> {

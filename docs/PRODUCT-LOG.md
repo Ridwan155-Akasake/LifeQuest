@@ -32,6 +32,7 @@ Status legend: ✅ shipped · 🧪 built, not yet used for real · ⬜ planned �
 | 2026-12-05 | **Beta live: lifequest.arcnir.com** | Second copy on the same home server with its own database, secrets, backups and Cloudflare tunnel; invite-only accounts | Friends & family can start using it (Rakib first) |
 | 2026-12-05 | **Watch bridge** (Android 1.3, APK published) | Fitbit Versa 4 support without an SDK: a **Today card** on the watch (reply done / done 2 / skip / snooze), a **media remote** for whatever plays on the phone (⏯ next back ±30 louder, "play spotify"), replies on HQ alarms; ⌚ Watch setup screen | The Versa 4 can't run apps and drops notification buttons — but it keeps **replies**, so replies became commands |
 | 2026-12-05 | **Guided tour + Help manual** | First-run spotlight tour (per account, redo from Settings → Help) + a full plain-language manual at /help | A friend testing the beta couldn't tell what was what |
+| 2026-12-06 | **Device list** | Settings → Account → **Signed in on**: every phone/computer on your account ("Chrome on Windows", "Pixel 7 · app"), last active, country; rename, or sign out a lost phone remotely. Existing sign-ins join the list automatically — nobody is logged out. Also closed a gap: a signed-out device is now refused everywhere, not just on page loads | From the multi-user explainer: sessions lived only in cookies, so there was no way to see or end one device |
 
 ## Decisions that shaped it
 
@@ -119,7 +120,7 @@ Trigger: the first beta tester (a friend) was confused — what is what, where t
 
 - **Beta Android app** — a second app build that points at lifequest.arcnir.com and installs next to HQ (own icon/name), downloadable from the beta's Settings.
 - **Invite Rakib** to the beta and collect feedback (B4).
-- **Device list for sign-ins** — a sessions table so each account sees "signed in on: Pixel · Chrome on Windows…", last used, and can sign out one device remotely (today: sign out on this device, or everywhere at once). Added 2026-12-06.
+- ~~**Device list for sign-ins**~~ — ✅ built 2026-12-06 (see timeline).
 
 ### Waiting on a decision from you
 

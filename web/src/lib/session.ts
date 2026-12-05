@@ -3,16 +3,16 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 
 /**
- * The session cookie: `<userId>.<sessionVersion>.<expires>.<HMAC>`, signed with
- * OWNER_SESSION_SECRET. Cheap to check (no database), so lib/db.ts can call it on every query
- * to know whose data it may touch. The database check (account disabled? password changed?)
- * happens once per request in requireUser() (lib/auth.ts).
+ * The session cookie: `<userId>.<sessionVersion>.<expires>.<deviceSessionId>.<HMAC>`, signed
+ * with OWNER_SESSION_SECRET. Cheap to check (no database), so lib/db.ts can call it on every
+ * query to know whose data it may touch. The database check (account disabled? password
+ * changed? this device signed out?) happens once per request in requireUser() (lib/auth.ts).
  *
- * Old single-owner cookies (`owner.<expires>.<HMAC>`) still count as the owner, so nobody is
- * logged out by the upgrade to accounts.
+ * Older cookies still work so nobody is logged out by an upgrade: `<userId>.<sv>.<exp>.<HMAC>`
+ * (before the device list — the app layout swaps them for a device cookie on the next visit)
+ * and the single-owner `owner.<expires>.<HMAC>`.
  */
 export const SESSION_COOKIE = "pp_session";
-const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 14; // 14 days — a daily-use app
 
 function secret(): string {
   const s = process.env.OWNER_SESSION_SECRET;
@@ -32,28 +32,32 @@ function safeEqualHex(a: string, b: string) {
   }
 }
 
-export function createSessionToken(userId: string, sessionVersion: number): { token: string; expires: Date } {
+/** Cookie for one device session (row in DeviceSession, made by lib/devices.ts). */
+export function createSessionToken(userId: string, sessionVersion: number, sid: string, expires: Date): { token: string; expires: Date } {
   if (!/^[a-z0-9]+$/i.test(userId)) throw new Error("Bad user id");
-  const exp = Date.now() + SESSION_TTL_MS;
-  const payload = `${userId}.${sessionVersion}.${exp}`;
-  return { token: `${payload}.${sign(payload)}`, expires: new Date(exp) };
+  if (!/^[a-f0-9]{32}$/.test(sid)) throw new Error("Bad session id");
+  const payload = `${userId}.${sessionVersion}.${expires.getTime()}.${sid}`;
+  return { token: `${payload}.${sign(payload)}`, expires };
 }
 
-export function parseSessionToken(token?: string | null): { userId: string; sessionVersion: number } | null {
+export type ParsedSession = { userId: string; sessionVersion: number; sid: string | null; expires: number };
+
+export function parseSessionToken(token?: string | null): ParsedSession | null {
   if (!token) return null;
   const parts = token.split(".");
   if (parts.length === 3) {
     // Legacy single-owner cookie.
     const [who, expStr, sig] = parts as [string, string, string];
     if (who !== "owner" || !safeEqualHex(sig, sign(`${who}.${expStr}`))) return null;
-    return Date.now() <= Number(expStr) ? { userId: "owner", sessionVersion: 0 } : null;
+    return Date.now() <= Number(expStr) ? { userId: "owner", sessionVersion: 0, sid: null, expires: Number(expStr) } : null;
   }
-  if (parts.length !== 4) return null;
-  const [userId, sv, expStr, sig] = parts as [string, string, string, string];
-  if (!safeEqualHex(sig, sign(`${userId}.${sv}.${expStr}`))) return null;
+  if (parts.length !== 4 && parts.length !== 5) return null;
+  const sig = parts.pop() as string;
+  if (!safeEqualHex(sig, sign(parts.join(".")))) return null;
+  const [userId, sv, expStr, sid] = parts as [string, string, string, string | undefined];
   const exp = Number(expStr);
   if (!Number.isFinite(exp) || Date.now() > exp) return null;
-  return { userId, sessionVersion: Number(sv) || 0 };
+  return { userId, sessionVersion: Number(sv) || 0, sid: sid ?? null, expires: exp };
 }
 
 /** Signed-in user id from the cookie (signature + expiry only). Null outside a request. */

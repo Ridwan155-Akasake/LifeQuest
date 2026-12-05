@@ -22,7 +22,7 @@ export default function PrivacyPage() {
 
         <h2 className="mt-2 font-display text-xl font-bold text-fg">What is stored</h2>
         <p>
-          Your account (name, username, and a one-way hash of your password — never the password itself) and what you put in: tasks, notes, routines, clipboard text, photos you attach, settings, and the history that powers XP and streaks. If you connect your own Telegram bot, its token is stored so {app} can message you; if you turn on phone notifications, your browser’s push address is stored.
+          Your account (name, username, and a one-way hash of your password — never the password itself) and what you put in: tasks, notes, routines, clipboard text, photos you attach, settings, and the history that powers XP and streaks. If you connect your own Telegram bot, its token is stored so {app} can message you; if you turn on phone notifications, your browser’s push address is stored. For each device you sign in on, {app} keeps the browser/device name your browser reports, the country Cloudflare sees (not your IP address), and when it was last used — so you can see your devices and sign one out.
         </p>
 
         <h2 className="mt-2 font-display text-xl font-bold text-fg">Who can see it</h2>
@@ -37,7 +37,7 @@ export default function PrivacyPage() {
 
         <h2 className="mt-2 font-display text-xl font-bold text-fg">Your controls</h2>
         <p>
-          Settings → Account lets you download everything as a file, change your password, and sign out on all devices. To delete your account and all its data, ask the admin — it is removed from the live database straight away and drops out of the backups as they rotate.
+          Settings → Account lets you download everything as a file, change your password, see every device you’re signed in on and sign any of them out, or sign out on all devices. To delete your account and all its data, ask the admin — it is removed from the live database straight away and drops out of the backups as they rotate.
         </p>
 
         <h2 className="mt-2 font-display text-xl font-bold text-fg">Google Calendar (owner only)</h2>

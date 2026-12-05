@@ -110,6 +110,7 @@ export const revokeInvite = (id: string) => rawDb.invite.update({ where: { id },
 
 export async function setDisabled(userId: string, disabled: boolean) {
   if (userId === OWNER_ID) throw new Error("The owner can't be disabled.");
+  if (disabled) await rawDb.deviceSession.deleteMany({ where: { userId } });
   return rawDb.user.update({ where: { id: userId }, data: { disabledAt: disabled ? new Date() : null, sessionVersion: { increment: 1 } } });
 }
 
@@ -124,7 +125,7 @@ export async function deleteMember(userId: string) {
 /** Everything a person has in HQ, as one JSON document (Settings → Account → Export). */
 export async function exportMine(userId: string) {
   const d = dbFor(userId);
-  const [user, spaces, areas, boards, columns, tasks, habitChecks, labels, activity, dailyLogs, routines, clips, feed, focus, settings, attachments, trackers] = await Promise.all([
+  const [user, spaces, areas, boards, columns, tasks, habitChecks, labels, activity, dailyLogs, routines, clips, feed, focus, settings, attachments, trackers, devices] = await Promise.all([
     rawDb.user.findUnique({ where: { id: userId }, select: { username: true, name: true, role: true, createdAt: true } }),
     d.space.findMany(),
     d.area.findMany(),
@@ -143,6 +144,8 @@ export async function exportMine(userId: string) {
     d.setting.findMany({ where: { NOT: { key: "telegram" } } }),
     d.attachment.findMany({ select: { id: true, taskId: true, name: true, mime: true, size: true, createdAt: true } }),
     d.tracker.findMany({ include: { entries: { orderBy: { at: "asc" }, select: { value: true, note: true, at: true } } } }),
+    // Session ids are secrets (they sign a device in): left out.
+    rawDb.deviceSession.findMany({ where: { userId }, select: { userAgent: true, label: true, country: true, createdAt: true, lastSeenAt: true, expiresAt: true } }),
   ]);
-  return { exportedAt: new Date().toISOString(), app: process.env.APP_NAME || "HQ", user, spaces, areas, boards, columns, tasks, habitChecks, labels, activity, dailyLogs, routines, clips, feed, focus, settings, attachments, trackers };
+  return { exportedAt: new Date().toISOString(), app: process.env.APP_NAME || "HQ", user, spaces, areas, boards, columns, tasks, habitChecks, labels, activity, dailyLogs, routines, clips, feed, focus, settings, attachments, trackers, devices };
 }

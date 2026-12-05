@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { logoutAction } from "@/app/login/actions";
-import { requireUser } from "@/lib/auth";
+import { currentSessionId, requireUser } from "@/lib/auth";
 import { formatClock, todayISO, weekdayOf } from "@/lib/dates";
 import { getPlayer } from "@/lib/play";
 import { reviewDoneThisWeek } from "@/lib/review";
@@ -14,6 +14,7 @@ import { PlayProvider } from "@/components/play/play-provider";
 import { SideNav, TabBar } from "@/components/shell/nav";
 import { SpaceSwitcher } from "@/components/shell/space-switcher";
 import { Tour } from "@/components/help/tour";
+import { SessionUpgrade } from "@/components/account/devices";
 import { getSetting } from "@/lib/settings-store";
 
 export const dynamic = "force-dynamic";
@@ -25,14 +26,14 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await requireUser();
   const sunday = weekdayOf(todayISO()) === "sun";
-  const [boards, scope, player, reviewed, tour] = await Promise.all([listBoards(), getScope(), getPlayer(), sunday ? reviewDoneThisWeek() : Promise.resolve(true), getSetting<{ done?: boolean }>("tour")]);
+  const [boards, scope, player, reviewed, tour, sid] = await Promise.all([listBoards(), getScope(), getPlayer(), sunday ? reviewDoneThisWeek() : Promise.resolve(true), getSetting<{ done?: boolean }>("tour"), currentSessionId()]);
   const spaces = scope.spaces.map(({ slug, name, color }) => ({ slug, name, color }));
   const resting = scope.resting.map(({ slug, name, color }) => ({ slug, name, color }));
 
   return (
     <PlayProvider sound={scope.settings.sound} level={player.level} rewards={scope.settings.rewards}>
       <div className="flex min-h-dvh flex-col md:flex-row">
-        <aside className="hidden border-r border-line bg-base-2 md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:px-3 md:py-5">
+        <aside className="hidden border-r border-line bg-base-2 md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:overflow-y-auto md:px-3 md:py-5">
           <Link href="/" className="px-3 pb-6 font-display text-xl font-extrabold tracking-tight">
             {appName()}<span className="text-accent">.</span>
           </Link>
@@ -66,6 +67,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <TabBar />
       </div>
       <Tour appName={appName()} done={!!tour?.done} />
+      {!sid && <SessionUpgrade />}
     </PlayProvider>
   );
 }

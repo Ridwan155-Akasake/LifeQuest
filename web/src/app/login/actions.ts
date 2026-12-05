@@ -1,9 +1,10 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { checkLogin, cookieOptions, createSessionToken, normalizeUsername, SESSION_COOKIE } from "@/lib/auth";
+import { checkLogin, normalizeUsername } from "@/lib/auth";
+import { signInDevice, signOutDevice } from "@/lib/sign-in";
 
 // In-memory throttle: 5 wrong tries per IP, and per username, per 15 min (per server process —
 // Cloudflare sits in front as well). Per-username stops slow guessing from many IPs.
@@ -37,12 +38,11 @@ export async function loginAction(_: { error?: string } | undefined, form: FormD
   }
   keys.forEach((k) => attempts.delete(k));
 
-  const { token, expires } = createSessionToken(user.id, user.sessionVersion);
-  (await cookies()).set(SESSION_COOKIE, token, cookieOptions(expires));
+  await signInDevice(user.id, user.sessionVersion);
   redirect("/");
 }
 
 export async function logoutAction() {
-  (await cookies()).delete(SESSION_COOKIE);
+  await signOutDevice();
   redirect("/login");
 }

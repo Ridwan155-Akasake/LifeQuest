@@ -13,13 +13,16 @@ import { localNow } from "@/lib/dates";
 import { vapidPublicKey } from "@/lib/push";
 import { getSettings } from "@/lib/scope";
 import { telegramConfig } from "@/lib/telegram";
-import { isOwnerUser, requireUser } from "@/lib/auth";
+import { currentSessionId, isOwnerUser, requireUser } from "@/lib/auth";
 import { AccountSettings } from "@/components/account/account-settings";
+import { DeviceList } from "@/components/account/devices";
+import { deviceName, listDevices, timeAgo } from "@/lib/devices";
 import { RestartTour } from "@/components/help/tour";
 
 export const metadata = { title: "Settings" };
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ gcal?: string; msg?: string }> }) {
+  await requireUser();
   const q = await searchParams;
   const [devices, settings, spaces, tg] = await Promise.all([
     db.pushSubscription.findMany({ orderBy: { createdAt: "desc" }, select: { id: true, device: true, createdAt: true, lastOkAt: true, failCount: true } }),
@@ -32,6 +35,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const arcnirOn = await arcnirFor();
   const owner = await isOwnerUser();
   const user = await requireUser();
+  const sid = await currentSessionId();
+  const deviceRows = (await listDevices(user.id)).map((d) => ({ id: d.id, ...deviceName(d.userAgent), label: d.label, country: d.country, since: timeAgo(d.createdAt), active: timeAgo(d.lastSeenAt), current: d.id === sid }));
   const gcalOn = await gcalFor();
   const [arc, arcUsers] = await Promise.all([arcnirState(), arcnirOn ? arcnirUsers().catch(() => []) : Promise.resolve([])]);
   const arcUser = arc.userId ?? arcUsers.find((u) => /^ridwan/i.test(u.name))?.id ?? null;
@@ -55,6 +60,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <section id="account" className="rounded-card border border-line p-5">
         <h2 className="mb-3 text-lg font-semibold">Account</h2>
         <AccountSettings name={user.name} username={user.username} owner={owner} />
+        <div className="mt-6">
+          <DeviceList devices={deviceRows} />
+        </div>
       </section>
 
       <section className="rounded-card border border-line p-5">

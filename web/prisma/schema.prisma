@@ -598,6 +598,26 @@ model User {
   clips             Clip[]
   trackers          Tracker[]
   trackerEntries    TrackerEntry[]
+  deviceSessions    DeviceSession[]
+}
+
+/// One row per signed-in device (phone, browser, the Android app). The session cookie carries
+/// its id: deleting the row signs that device out. Managed with rawDb (lib/devices.ts).
+model DeviceSession {
+  id         String   @id
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Browser User-Agent (first 300 chars); the list shows a friendly name made from it.
+  userAgent  String   @default("")
+  /// Two-letter country from Cloudflare (cf-ipcountry), if known. IP addresses are not stored.
+  country    String?
+  /// Name the user gave this device ("Work laptop"), else made from userAgent.
+  label      String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  expiresAt  DateTime
+
+  @@index([userId])
 }
 
 /// One-time links: "join" (new account) or "reset" (set a new password for userId).

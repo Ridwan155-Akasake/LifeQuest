@@ -1,10 +1,11 @@
 import "server-only";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { Prisma, PrismaClient } from "@prisma/client";
+import { cache } from "react";
 
 import { scopeClient } from "./db-scope";
 
-import { sessionUserId } from "./session";
+import { sessionFromCookie } from "./session";
 
 /**
  * Database access, limited to ONE person.
@@ -34,9 +35,28 @@ const als = (ga.__hqUserAls ??= new AsyncLocalStorage<string>());
 /** Run `fn` as `userId` (background jobs, scripts): every `db` call inside is limited to them. */
 export const runAs = <T>(userId: string, fn: () => Promise<T>): Promise<T> => als.run(userId, fn);
 
+/**
+ * The cookie's user, but only while that sign-in is still valid in the database: account not
+ * disabled, password not changed since (sessionVersion), and this device not signed out from the
+ * device list. Checked once per request (React cache), so a signed-out phone can't keep using
+ * server actions until its cookie expires.
+ */
+const verifiedSessionUserId = cache(async (): Promise<string | null> => {
+  const s = await sessionFromCookie();
+  if (!s) return null;
+  const u = await rawDb.user.findUnique({ where: { id: s.userId }, select: { sessionVersion: true, disabledAt: true } });
+  if (!u) return s.userId === "owner" && s.sessionVersion === 0 ? s.userId : null; // first run after the accounts upgrade
+  if (u.disabledAt || u.sessionVersion !== s.sessionVersion) return null;
+  if (s.sid) {
+    const row = await rawDb.deviceSession.findUnique({ where: { id: s.sid }, select: { userId: true, expiresAt: true } });
+    if (!row || row.userId !== s.userId || row.expiresAt.getTime() < Date.now()) return null;
+  }
+  return s.userId;
+});
+
 /** Who `db` is acting for right now, or null. */
 export async function currentUserId(): Promise<string | null> {
-  return als.getStore() ?? (await sessionUserId());
+  return als.getStore() ?? (await verifiedSessionUserId());
 }
 
 /** Same, but throws when nobody is signed in. Use for raw SQL and compound unique keys. */
