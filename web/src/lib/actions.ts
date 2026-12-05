@@ -18,6 +18,7 @@ import * as review from "./review";
 import * as routines from "./routines";
 import * as clips from "./clips";
 import * as energy from "./energy";
+import * as trackers from "./trackers";
 import { defaultSpaceId, getScope, saveSettings, SPACE_COOKIE } from "./scope";
 import * as work from "./work";
 
@@ -396,7 +397,12 @@ export async function deleteClipAction(clipId: string) {
 }
 
 export async function setEnergyAction(level: string | null) {
-  return run(() => energy.setEnergy(level === null ? null : z.enum(ENERGIES).parse(level)));
+  return run(async () => {
+    const v = level === null ? null : z.enum(ENERGIES).parse(level);
+    await energy.setEnergy(v);
+    // Every change goes into the Energy tracker too (history on the Track page).
+    if (v) await trackers.logEnergyLevel(v);
+  });
 }
 
 // ── Outcomes + quest editing ─────────────────────────────────────────────────
@@ -440,4 +446,56 @@ export async function reorderStepsAction(parentId: string, ids: string[]) {
       for (const [order, sid] of list.entries()) await tx.task.updateMany({ where: { id: sid, parentId: pid }, data: { order } });
     });
   });
+}
+
+// ── Trackers ─────────────────────────────────────────────────────────────────
+
+const remindInput = z
+  .object({
+    every: z.number().int().min(15).max(1440).optional(),
+    from: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+    to: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+    times: z.array(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)).max(8).optional(),
+    nag: z.boolean().optional(),
+  })
+  .nullable();
+const trackerInput = z.object({
+  name: z.string().trim().min(1, "Name it").max(40),
+  emoji: z.string().trim().max(8).nullable().optional(),
+  kind: z.enum(trackers.KINDS),
+  unit: z.string().trim().max(12).nullable().optional(),
+  target: z.number().min(0).max(100000).nullable().optional(),
+  step: z.number().positive().max(10000).optional(),
+  lowLabel: z.string().trim().max(20).nullable().optional(),
+  highLabel: z.string().trim().max(20).nullable().optional(),
+  private: z.boolean().optional(),
+  remind: remindInput.optional(),
+});
+
+export async function logTrackerAction(trackerId: string, value: number, note?: string | null) {
+  return run(() => trackers.log(id.parse(trackerId), z.number().min(-100000).max(100000).parse(value), note ? z.string().max(500).parse(note) : null), ["/track"]);
+}
+
+export async function checkInAction(values: Record<string, number>, note?: string | null) {
+  return run(() => trackers.checkIn(z.record(z.string().max(64), z.number().min(1).max(5)).parse(values), note ? z.string().max(500).parse(note) : null), ["/track"]);
+}
+
+export async function undoTrackerAction(trackerId: string) {
+  return run(() => trackers.undoLast(id.parse(trackerId)), ["/track"]);
+}
+
+export async function setPresetAction(key: string, on: boolean) {
+  return run(() => trackers.setPreset(z.string().max(40).parse(key), z.boolean().parse(on)), ["/track"]);
+}
+
+export async function createTrackerAction(input: unknown) {
+  return run(() => trackers.createTracker(trackerInput.parse(input)), ["/track"]);
+}
+
+export async function updateTrackerAction(trackerId: string, input: unknown) {
+  return run(() => trackers.updateTracker(id.parse(trackerId), trackerInput.partial().parse(input)), ["/track"]);
+}
+
+export async function archiveTrackerAction(trackerId: string) {
+  return run(() => trackers.archiveTracker(id.parse(trackerId)), ["/track"]);
 }

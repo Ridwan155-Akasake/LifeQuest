@@ -6,6 +6,7 @@ import { reviewDoneThisWeek } from "@/lib/review";
 import { maybeAutoImport } from "@/lib/arcnir";
 import { syncCalendars } from "@/lib/gcal";
 import { runFocusCheckins, runHeadsUps, runReminders } from "@/lib/nag";
+import { runTrackerReminders } from "@/lib/trackers";
 import { notify } from "@/lib/push";
 import { getToday } from "@/lib/work";
 
@@ -47,6 +48,7 @@ async function tickFor(userId: string) {
   const headsUps = await runHeadsUps();
   const r = await runReminders();
   const checkins = await runFocusCheckins();
+  const trackers = await runTrackerReminders();
   // ARCNIR import is the owner's only.
   const arcnir = userId === "owner" ? await maybeAutoImport() : "n/a";
   const calendar = await syncCalendars();
@@ -93,5 +95,5 @@ async function tickFor(userId: string) {
     }
   }
 
-  return { ...r, headsUps, checkins, arcnir, calendar, digest, review };
+  return { ...r, headsUps, checkins, trackers, arcnir, calendar, digest, review };
 }

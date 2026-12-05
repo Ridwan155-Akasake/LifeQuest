@@ -8,7 +8,7 @@ import { PrismaClient } from "@prisma/client";
 export const OWNED = new Set<string>([
   "Space", "Setting", "FocusSession", "Area", "Board", "Column", "Task", "HabitCheck", "Label", "TaskLabel",
   "Activity", "DailyLog", "Contact", "Interaction", "Attachment", "CalendarAccount", "CalendarEvent",
-  "FeedItem", "PushSubscription", "Routine", "Clip",
+  "FeedItem", "PushSubscription", "Routine", "Clip", "Tracker", "TrackerEntry",
 ]);
 
 const isRelationWrite = (v: unknown) => !!v && typeof v === "object" && !Array.isArray(v) && !(v instanceof Date) && ["connect", "create", "connectOrCreate", "createMany", "set"].some((k) => k in (v as object));

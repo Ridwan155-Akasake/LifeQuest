@@ -39,6 +39,9 @@ export function EnergyPicker({ energy }: { energy: string | null }) {
           {l.label}
         </button>
       ))}
+      <Link href="/track#checkin" className="ml-1 font-mono text-[11px] text-fg-muted underline underline-offset-4 hover:text-fg">
+        How are you? →
+      </Link>
     </div>
   );
 }

@@ -79,13 +79,14 @@ const appLink = (url?: string) => (url && process.env.APP_URL ? `\n${process.env
  * Push first; Telegram if no device got it, or always when `alsoTelegram`. Logged to the
  * Feed as `kind`. Returns which channel(s) delivered.
  */
-export async function notify(payload: PushPayload, opts: { kind?: FeedKind; alsoTelegram?: boolean; telegramPrefix?: string } = {}): Promise<string> {
+export async function notify(payload: PushPayload, opts: { kind?: FeedKind; alsoTelegram?: boolean; telegramPrefix?: string; noFeed?: boolean } = {}): Promise<string> {
   const { sent } = await pushToAll(payload);
   let tg = false;
   if (sent === 0 || opts.alsoTelegram) {
     tg = await sendTelegram(`${opts.telegramPrefix ?? "⏰"} ${payload.title}${payload.body ? `\n${payload.body}` : ""}${appLink(payload.url)}`);
   }
   const channel = sent > 0 && tg ? "push+telegram" : sent > 0 ? "push" : tg ? "telegram" : "none";
-  await logFeed({ kind: opts.kind ?? "reminder", title: payload.title, body: payload.body, channel, taskId: payload.taskId });
+  // Private trackers: remind, but leave no trace in the Feed.
+  if (!opts.noFeed) await logFeed({ kind: opts.kind ?? "reminder", title: payload.title, body: payload.body, channel, taskId: payload.taskId });
   return channel;
 }

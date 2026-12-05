@@ -596,6 +596,8 @@ model User {
   pushSubscriptions PushSubscription[]
   routines          Routine[]
   clips             Clip[]
+  trackers          Tracker[]
+  trackerEntries    TrackerEntry[]
 }
 
 /// One-time links: "join" (new account) or "reset" (set a new password for userId).
@@ -613,4 +615,58 @@ model Invite {
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
+}
+
+/// Things you log: check-in metrics (mood, energy…), water, meals, meds, your own counters.
+model Tracker {
+  id          String         @id @default(cuid())
+  /// Owner (multi-user beta). Every query is limited to the signed-in user (lib/db.ts).
+  userId      String         @default("")
+  /// Preset key ("mood", "water"…); null for your own trackers.
+  key         String?
+  name        String
+  emoji       String?
+  /// scale (1–5) | count (+1) | amount (+step, unit, daily target) | check (yes/no, e.g. meds)
+  kind        String
+  unit        String?
+  /// count/amount: daily target. scale: unused.
+  target      Float?
+  /// amount: how much one tap adds (e.g. 1 glass, 250 ml).
+  step        Float          @default(1)
+  /// checkin (shown together in "How are you?") | body | health | custom
+  group       String         @default("custom")
+  /// Scale wording, e.g. "none" … "a lot", or "awful" … "great".
+  lowLabel    String?
+  highLabel   String?
+  /// Only ever shown on the Track page: never in the Feed, widgets, or notification text.
+  private     Boolean        @default(false)
+  /// Reminders: { every?: minutes, from?: "HH:MM", to?: "HH:MM", times?: ["08:00", …], nag?: true }
+  remind      Json?
+  remindedAt  DateTime?
+  remindCount Int            @default(0)
+  order       Int            @default(0)
+  archivedAt  DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  entries     TrackerEntry[]
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([userId])
+}
+
+/// One logged value: a 1–5 rating, a +1, an amount, or "taken".
+model TrackerEntry {
+  id        String   @id @default(cuid())
+  userId    String   @default("")
+  trackerId String
+  value     Float
+  note      String?
+  at        DateTime @default(now())
+
+  tracker Tracker @relation(fields: [trackerId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, trackerId, at])
 }
