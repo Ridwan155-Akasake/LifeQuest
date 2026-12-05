@@ -135,6 +135,8 @@ object Alarms {
             .addAction(act("done", "✓ Done"))
             .addAction(act("start", "▶ Start"))
             .addAction(act("snooze", "Snooze"))
+            // Fitbit drops the buttons above but keeps Reply: answer "done" / "snooze" / "start" from the watch.
+            .addAction(Watch.reply(c, "alarm:$taskId", arrayOf("done", "snooze", "start"), title))
             .build()
         c.getSystemService(NotificationManager::class.java).notify(taskId.hashCode(), n)
 

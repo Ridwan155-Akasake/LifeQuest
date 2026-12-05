@@ -31,6 +31,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         SyncWorker.schedule(c)
         SyncWorker.now(c)
+        Watch.scheduleMorning(c)
     }
 }
 

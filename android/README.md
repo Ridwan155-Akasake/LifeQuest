@@ -10,6 +10,7 @@ HQ in an app, plus what a website can't do on a phone:
 | **Widgets** | **Now** (task + START), **Today** (✓ to finish, tap to open, tabs All · Personal · Work), **Quick add** (a search bar: tap → floating box to type or 🎤), **Clipboard** (bar + latest clips, tap to copy), **Feed** (done, reminders, Telegram/homelab). |
 | **Voice** (1.2) | 🎤 in HQ or the floating box shows a glowing orb that follows your voice; words appear live. | Microphone (asked the first time) | Settings → Android app → Home-screen widgets (or long-press home → Widgets → HQ) |
 | **Dictate / photo** | 🎤 uses the phone's speech recognizer; 📷 the camera or gallery. | — |
+| **⌚ Watch** (1.3) | Fitbit (or any watch that mirrors notifications + quick replies): a **Today card** (reply done · done 2 · skip · snooze · list · open), a **media remote** for whatever is playing (⏯ · next · back · +30 · -30 · louder · play spotify · players), and HQ alarms take **done / snooze / start** as replies. Setup screen: long-press the HQ icon → **⌚ Watch**. | Notifications; Notification access (media); "Display over other apps" (to open apps from a reply); in the Fitbit app: HQ notifications on |
 
 HQ → **Settings → Android app** (inside the app) shows each permission with a **Turn on** button,
 the app picker for the focus lock, a **Test alarm** and **Sync alarms now**.
@@ -30,6 +31,36 @@ the app picker for the focus lock, a **Test alarm** and **Sync alarms now**.
   15 min (WorkManager). Done / Snooze / Start call `POST /api/push/action`, same as notifications.
 - Widget: `GET /api/native/now`.
 - Focus lock: an Accessibility service that only listens for "an app came to the front".
+
+## Watch (Fitbit Versa 4) — 1.3
+
+The Versa 4 has no app SDK (and Google blocked third-party apps on all Versa/Sense watches from
+2026-11-28). What it *does* do: show phone notifications and send **replies** (quick replies,
+emoji, voice) — on Android, for any notification with a Reply action. The Fitbit app drops every
+other button. So `Watch.kt` posts notifications with a RemoteInput Reply action and treats the
+reply text as a command. Replies land in `WatchReplyReceiver` on the phone — no server relay.
+
+- **Today card** (`postToday`): `GET /api/native/now` → `list` (Now order, top 5). Numbers map to
+  ids kept in prefs `watchIds`. done/snooze/start → `POST /api/push/action`. skip = local
+  rotation (`watchSkip`). Morning card: inexact alarm at prefs `watchMorning` (default 08:00,
+  rescheduled on boot). Commands + emoji synonyms: `Cmd` object.
+- **Media remote** (`postMedia` / `mediaCommand`): `WatchListener` (NotificationListenerService —
+  required by Android to see media sessions; ignores all notifications) → `MediaSessionManager`
+  → the same sessions the lock screen shows. `current()` = playing, else paused-with-title; skips
+  Bluetooth/telecom placeholders. Auto mode re-posts only when title or play/pause changes
+  (first post alerts, later ones `setOnlyAlertOnce`); when the player closes the card stays as
+  "Nothing playing" so `play <app>` still works.
+- **play <app>**: tries `MediaBrowser` connect + play (works for players that allow any caller);
+  most big players (YouTube Music verified, Spotify likely) refuse ("No root for client") and
+  Android 12+ blocks waking them from the background → fallback opens the app then sends Play via
+  `AudioManager.dispatchMediaKeyEvent`. Opening apps from the background needs a BAL exemption:
+  `SYSTEM_ALERT_WINDOW` granted ("Display over other apps") or Focus lock (accessibility) on.
+- **Alarms**: the alarm notification gets a Reply action (`alarm:<taskId>`) → `Answer.run`.
+- Setup UI: `WatchActivity` (launcher shortcut `res/xml/shortcuts.xml`, bridge `openWatch()`).
+
+Not verifiable on the emulator (needs the real watch): whether Fitbit forwards the *ongoing*
+alarm notification's Reply, whether quiet updates still buzz the watch, how much text the Versa 4
+shows, and per-app quick reply lists in the Fitbit app.
 
 ## Build (Windows)
 
@@ -82,3 +113,15 @@ and bump `versionCode` / `versionName` in `app/build.gradle.kts` first.
 - ⚠️ Not clicked through: the 30-second early exit, Quick add 🎤 (no speech on the emulator)
 - Gotcha: `adb shell settings put secure enabled_accessibility_services …` is dropped when the
   app is force-stopped — run it again after (a real toggle in Settings stays on).
+
+## Tested 1.3 (emulator, Android 14, 2026-12-05)
+
+- ✅ Watch screen: permission checks (notifications, media access, open-apps), Send buttons
+- ✅ Today + media cards post with a Reply action (choices show as chips on the phone)
+- ✅ Reply "skip" (chip) → card updates "⏭ Skipped for now."; signed-out → "sign in" message
+- ✅ Typed reply "players" → "Players: Google, YouTube, YouTube Music"
+- ✅ Junk sessions (Bluetooth/telecom ERROR) ignored → "Nothing playing"
+- ✅ "play youtube music" with HQ in background → MediaBrowser refused → app opened
+  (log: BAL allowed because SYSTEM_ALERT_WINDOW) — playback itself not testable (no account)
+- ⬜ Real phone + Versa 4: done/snooze on real tasks, ⏯/next/±30 on a real player, alarm reply
+

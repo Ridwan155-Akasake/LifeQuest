@@ -14,6 +14,9 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Voice capture with the live listening orb (asked the first time you tap 🎤). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Watch bridge: lets a watch reply ("play spotify", "open") open apps in the background.
+         HQ never draws over other apps; Android just ties this exemption to that permission. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Which apps exist (to pick apps to lock during focus), speech + camera apps. -->
     <queries>
@@ -30,6 +33,10 @@
         </intent>
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <!-- Media apps the watch can start ("play spotify"). -->
+        <intent>
+            <action android:name="android.media.browse.MediaBrowserService" />
         </intent>
     </queries>
 
@@ -51,7 +58,25 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- ⌚ Fitbit bridge: setup screen, reply receiver, media access (see Watch.kt). -->
+        <activity
+            android:name=".WatchActivity"
+            android:exported="true"
+            android:label="Watch"
+            android:taskAffinity=".watch" />
+        <receiver android:name=".WatchReplyReceiver" android:exported="false" />
+        <service
+            android:name=".WatchListener"
+            android:exported="true"
+            android:label="HQ media remote (watch)"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <activity
             android:name=".AlarmActivity"

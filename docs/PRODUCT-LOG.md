@@ -29,6 +29,7 @@ Status legend: ✅ shipped · 🧪 built, not yet used for real · ⬜ planned �
 | 2026-11-30 | **First real-phone use** | Widgets on the home screen, app installed | Feedback below became the next round |
 | 2026-11-30 | **Widgets & voice** (Android 1.2, deployed same day) | **Search-bar Quick add** (tap → floating box, keyboard up, app never opens), **Clipboard** widget (bar + latest clips, tap to copy), **Feed** widget, **Today tabs** All · Personal · Work, real widget previews, **listening orb** that follows your voice (app + browser), fields grow while typing; in-app mic fixed | First round where the user directed the design after living with v1.1 |
 | 2026-12-05 | **Accounts + outcomes + trackers** (deployed) | Multi-user foundation for the beta (every row owned, invite links, admin, export), "How did it go?" outcomes with abandon-reason and next steps, quest editing, the Track page (mood check-ins, water/meals/meds, custom + private trackers with reminders) | Beta prep + the user's list items 2–4 |
+| 2026-12-05 | **Watch bridge** (Android 1.3, APK published) | Fitbit Versa 4 support without an SDK: a **Today card** on the watch (reply done / done 2 / skip / snooze), a **media remote** for whatever plays on the phone (⏯ next back ±30 louder, "play spotify"), replies on HQ alarms; ⌚ Watch setup screen | The Versa 4 can't run apps and drops notification buttons — but it keeps **replies**, so replies became commands |
 
 ## Decisions that shaped it
 
@@ -43,6 +44,7 @@ Status legend: ✅ shipped · 🧪 built, not yet used for real · ⬜ planned �
 | Lockdown | Allow-list + red EMERGENCY button, off by default | Must never block a real emergency; Android's own SOS always works |
 | AI features | Free templates first (Break it down) | Avoid new recurring costs |
 | Beta | Friends & family at lifequest.arcnir.com, own Telegram bot each | Deferred: "let me use it first" |
+| Watch | Reply-as-command through the existing Android app (no ntfy, no server relay, no Telegram hop) | Versa 4 has no SDK; replies are the only way back from the watch, and they reach the phone directly |
 
 ---
 
