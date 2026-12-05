@@ -102,19 +102,33 @@ User's list (in their order), with the design:
 | 3 | **Outcomes:** complete · failed · alternative result · add next step · abandoned / no longer needed | One "how did it end?" control on tasks *and* quests. Done = full XP; **done differently** = full XP + what happened; **didn't work out** = small XP for trying + note; **abandoned** = 0 XP, reason required. Any outcome can add a **next step** (same quest/space). Reopen undoes it (XP reversed) | 🧪 |
 | 4 | **Mood & energy log** (every change) + more metrics: mood, anger, sadness, anxiety, low mood, irritability, productivity… **Food & water** logger with reminders; **pee / poop**; a private personal tracker; **custom loggers** for others; **med reminders** | A general *Trackers* feature: scale (1–5 faces), count (+1), amount (with unit + daily target) and yes/no types, optional reminders (every N min in a window, or at set times; meds repeat until logged). Presets: a quick **Check-in** (all mood metrics in one sheet), Water, Meals, Pee, Poop, Meds. The energy picker logs to Energy each time it changes. The personal private tracker is a preset only on the owner's account; anyone can make their own private custom trackers. Private trackers never show in the Feed, widgets or anywhere shared | 🧪 18/18 tests + browser |
 
-## Idea backlog 💡
+## Future plans
 
+### Next up (decided, not built yet)
+
+- **Beta Android app** — a second app build that points at lifequest.arcnir.com and installs next to HQ (own icon/name), downloadable from the beta's Settings.
+- **Invite Rakib** to the beta and collect feedback (B4).
+- **Device list for sign-ins** — a sessions table so each account sees "signed in on: Pixel · Chrome on Windows…", last used, and can sign out one device remotely (today: sign out on this device, or everywhere at once). Added 2026-12-06.
+
+### Waiting on a decision from you
+
+- **Send tasks/updates from HQ to ARCNIR** (#1 of the 2026-12-05 list): what to send (status + subtask ticks / also create tasks / also comments) and how (a limited second Neon login, or ARCNIR's API).
+- **Pi-hole flush** so lifequest.arcnir.com opens on home Wi-Fi now (`pihole reloaddns`), or just wait for the cache to expire.
+- **Google Calendar setup** — Google Cloud branding + publish + OAuth client (you, when ready).
+- **SecondBrain bot hook** (`deploy/secondbrain-bot-feed.md`) — prepared; feeds Seafile/homelab messages into the Feed widget once applied.
+
+### Still to check on a real phone
+
+- Alarm over the lock screen, heads-up notifications, tracker reminders, lockdown + 30 s early exit, voice orb with real speech, Fitbit watch bridge (Android 1.3).
+
+### Ideas 💡
+
+- **Per-person time zones** — today everyone shares Texas time (APP_TIMEZONE); matters if a beta friend lives elsewhere.
 - **Time-guess check** — compare estimates with real focus minutes ("you usually take 1.5× your guess").
 - **Brain-dump mode** — full-screen rapid capture, sort later.
-- **Daily check-in** — morning/evening mood + energy (LifeQuest daily log; already in the database, hidden).
 - **Focus with a friend** (body doubling) — shared focus room; fits the beta.
 - **NFC sticker** to end lockdown early (tap a sticker kept in another room).
 - **Smart Break it down** with Claude (costs a little per use — only if wanted).
-- **Telegram → HQ capture** and the full SecondBrain bot takeover (planned in PLAN.md §6b).
-
-## Still open from earlier rounds
-
-- Google Calendar: Google Cloud branding/publish + OAuth client (user, later).
-- Real-phone checks of: alarm over the lock screen, heads-up notification, lockdown, 30 s early exit.
-- Cloudflare Access in front of HQ before any "Ask Claude" page.
-- Friends & family beta (lifequest.arcnir.com).
+- **Telegram → HQ capture** and the full SecondBrain bot takeover (PLAN.md §6b).
+- **Tracker widgets / watch** — log water or a mood check-in from the home screen or the Fitbit.
+- **Cloudflare Access** in front of HQ before any "Ask Claude" page.
