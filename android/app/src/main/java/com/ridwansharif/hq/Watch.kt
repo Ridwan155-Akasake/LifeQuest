@@ -34,19 +34,18 @@ import java.util.concurrent.Executors
  * and Open on phone. Every other button (Done, Pause…) is dropped. So HQ posts notifications
  * that carry a Reply action, and treats the reply text (quick reply, emoji or voice) as a command:
  *   • Today card   — "done", "done 2", "skip", "snooze", "list", "open"
- *   • Media remote — "⏯", "next", "back", "+30", "-30", "louder", "quieter", "play spotify"
  *   • Alarms       — the alarm notification also takes "done" / "snooze" / "start"
  * Replies come straight back to this app on the phone: no server relay, no extra service.
+ * (The media remote moved to the separate WristLink app in HQ 1.4.)
  */
 object Watch {
     const val CHANNEL = "watch_v1"
     const val TODAY_ID = 7101
-    const val MEDIA_ID = 7102
+    const val OLD_MEDIA_ID = 7102 // 1.3's media card; cancelled on update
     const val KEY = "cmd"
     const val EXTRA_TARGET = "target"
     const val ACTION_REPLY = "hq.watch.REPLY"
     const val ACTION_MORNING = "hq.watch.MORNING"
-    const val IDLE = "🎵 Nothing playing"
 
     private val main = Handler(Looper.getMainLooper())
 
@@ -64,8 +63,6 @@ object Watch {
 
     // ---------- settings ----------
 
-    fun mediaAuto(c: Context) = Hq.prefs(c).getBoolean("watchMediaAuto", true)
-    fun setMediaAuto(c: Context, on: Boolean) = Hq.prefs(c).edit().putBoolean("watchMediaAuto", on).apply()
 
     /** Minutes after midnight for the morning Today card, or -1 = off. */
     fun morningMin(c: Context) = Hq.prefs(c).getInt("watchMorning", 8 * 60)
@@ -73,10 +70,6 @@ object Watch {
         Hq.prefs(c).edit().putInt("watchMorning", m).apply()
         scheduleMorning(c)
     }
-
-    fun listenerOn(c: Context): Boolean =
-        android.provider.Settings.Secure.getString(c.contentResolver, "enabled_notification_listeners")
-            ?.contains(ComponentName(c, WatchListener::class.java).flattenToString()) == true
 
     // ---------- the Reply action ----------
 
@@ -205,142 +198,6 @@ object Watch {
         postToday(c, status, quiet = true)
     }
 
-    // ---------- media remote ----------
-
-    private val MEDIA_CHOICES: Array<CharSequence> = arrayOf("⏯", "next", "back", "+30", "-30")
-
-    fun controllers(c: Context): List<MediaController> = try {
-        c.getSystemService(MediaSessionManager::class.java).getActiveSessions(ComponentName(c, WatchListener::class.java))
-    } catch (_: SecurityException) {
-        emptyList()
-    }
-
-    private val PAUSEDISH = setOf(PlaybackState.STATE_PAUSED, PlaybackState.STATE_BUFFERING, PlaybackState.STATE_CONNECTING, PlaybackState.STATE_SKIPPING_TO_NEXT, PlaybackState.STATE_SKIPPING_TO_PREVIOUS, PlaybackState.STATE_FAST_FORWARDING, PlaybackState.STATE_REWINDING)
-
-    /**
-     * The session the lock screen would show: the playing one, else a paused one that still has
-     * a track. Skips system placeholders (Bluetooth / phone-call sessions in ERROR or NONE).
-     */
-    fun current(c: Context): MediaController? {
-        val l = controllers(c).filter { it.packageName != "com.android.server.telecom" && !it.packageName.endsWith(".bluetooth") }
-        return l.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
-            ?: l.firstOrNull { it.playbackState?.state in PAUSEDISH && it.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE) != null }
-    }
-
-    private fun appName(c: Context, pkg: String): String = try {
-        c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(pkg, 0)).toString()
-    } catch (_: Exception) {
-        pkg
-    }
-
-    private fun clock(ms: Long): String {
-        val s = (ms / 1000).coerceAtLeast(0)
-        return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
-    }
-
-    private fun position(st: PlaybackState?): Long {
-        if (st == null) return 0
-        if (st.state != PlaybackState.STATE_PLAYING) return st.position
-        return st.position + ((SystemClock.elapsedRealtime() - st.lastPositionUpdateTime) * st.playbackSpeed).toLong()
-    }
-
-    /** Post / update the media remote. `force` = post even when nothing is playing (shows how to start). */
-    fun postMedia(c: Context, status: String = "", quiet: Boolean = true, force: Boolean = false) {
-        val nm = c.getSystemService(NotificationManager::class.java)
-        if (!listenerOn(c)) {
-            if (force) nm.notify(MEDIA_ID, card(c, "🎵 Media remote", listOf("Turn on Notification access for HQ:", "phone → HQ → ⌚ Watch → Media access"), "media", MEDIA_CHOICES, false, openWatch(c)))
-            return
-        }
-        val m = current(c)
-        if (m == null && !force && status.isBlank()) {
-            nm.cancel(MEDIA_ID)
-            return
-        }
-        val lines = mutableListOf<String>()
-        if (status.isNotBlank()) lines += status
-        val title: String
-        if (m == null) {
-            title = IDLE
-            lines += "↩ play · play <app> · players"
-        } else {
-            val md = m.metadata
-            val st = m.playbackState
-            val playing = st?.state == PlaybackState.STATE_PLAYING
-            title = "${if (playing) "▶" else "⏸"} ${md?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: appName(c, m.packageName)}"
-            val who = md?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md?.getString(MediaMetadata.METADATA_KEY_ALBUM)
-            val dur = md?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
-            lines += listOfNotNull(who, appName(c, m.packageName)).joinToString(" · ")
-            if (dur > 0) lines += "${clock(position(st))} / ${clock(dur)}"
-            lines += "↩ ⏯ · next · back · +30 · -30 · louder"
-        }
-        Hq.prefs(c).edit().putString("watchMediaKey", title).apply()
-        nm.notify(MEDIA_ID, card(c, title, lines, "media", MEDIA_CHOICES, quiet, openWatch(c)))
-    }
-
-    fun openWatch(c: Context): PendingIntent = PendingIntent.getActivity(
-        c,
-        MEDIA_ID,
-        Intent(c, WatchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
-
-    private fun key(c: Context, code: Int) {
-        val am = c.getSystemService(AudioManager::class.java)
-        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
-        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
-    }
-
-    private fun seek(m: MediaController, deltaMs: Long) {
-        val st = m.playbackState
-        if (st != null && st.actions and PlaybackState.ACTION_SEEK_TO != 0L) {
-            m.transportControls.seekTo((position(st) + deltaMs).coerceAtLeast(0))
-        } else if (deltaMs > 0) m.transportControls.fastForward() else m.transportControls.rewind()
-    }
-
-    /** Returns true when the reply needs a little time (a player starting) before the card refreshes. */
-    fun mediaCommand(c: Context, raw: String): Boolean {
-        val s = Cmd.norm(raw)
-        val m = current(c)
-        var later = false
-        val num = Regex("[+-]?\\d+").find(s)?.value?.toLongOrNull()
-        val word = s.replace(Regex("[+-]?\\d+"), "").trim()
-        val status: String = when {
-            s.startsWith("play ") || s.startsWith("open ") || s.startsWith("start ") -> {
-                later = true
-                Players.start(c, s.substringAfter(' ').trim())
-            }
-            word in Cmd.PLAYERS -> "Players: " + Players.list(c).joinToString(", ") { it.second }.ifBlank { "none found" }
-            word in Cmd.TOGGLE || word == "play" || word == "pause" -> {
-                if (m == null) {
-                    key(c, KeyEvent.KEYCODE_MEDIA_PLAY)
-                    later = true
-                    "▶ Resuming the last player…"
-                } else {
-                    val playing = m.playbackState?.state == PlaybackState.STATE_PLAYING
-                    when {
-                        word == "pause" || (word != "play" && playing) -> { m.transportControls.pause(); "⏸ Paused" }
-                        else -> { m.transportControls.play(); "▶ Playing" }
-                    }
-                }
-            }
-            m == null -> "Nothing playing. ↩ play · play <app>"
-            word in Cmd.NEXT -> { m.transportControls.skipToNext(); "⏭ Next" }
-            word in Cmd.BACK -> { m.transportControls.skipToPrevious(); "⏮ Back" }
-            word in Cmd.FWD || (word.isEmpty() && num != null && num > 0) -> { val n = (num ?: 30).coerceIn(1, 3600); seek(m, n * 1000); "⏩ +${n}s" }
-            word in Cmd.RWD || (word.isEmpty() && num != null && num < 0) -> { val n = kotlin.math.abs(num ?: 30).coerceIn(1, 3600); seek(m, -n * 1000); "⏪ -${n}s" }
-            word in Cmd.LOUDER -> { repeat(2) { m.adjustVolume(AudioManager.ADJUST_RAISE, 0) }; "🔊 Louder" }
-            word in Cmd.QUIETER -> { repeat(2) { m.adjustVolume(AudioManager.ADJUST_LOWER, 0) }; "🔉 Quieter" }
-            word == "stop" -> { m.transportControls.stop(); "⏹ Stopped" }
-            else -> "? \"${raw.take(20)}\" — try ⏯ next back +30 -30"
-        }
-        // Let the player apply it, then show the new state.
-        Thread.sleep(if (later) 4500 else 600)
-        val hint = if (later && current(c)?.playbackState?.state != PlaybackState.STATE_PLAYING && !Launch.allowed(c))
-            "\nDidn't start? Allow HQ to display over other apps (phone → HQ → ⌚ Watch)." else ""
-        postMedia(c, status + hint, quiet = true, force = true)
-        return later
-    }
-
     /** Alarm notifications take replies too: done / snooze / start. */
     fun alarmCommand(c: Context, taskId: String, title: String, raw: String) {
         val w = Cmd.norm(raw).replace(Regex("\\d+"), "").trim()
@@ -395,14 +252,6 @@ object Cmd {
     val START = setOf("start", "go", "begin", "focus", "▶", "▶️", "🚀", "🏃")
     val OPEN = setOf("open", "app", "phone", "📱")
     val LIST = setOf("list", "refresh", "today", "?", "hi", "hey", "show", "tasks", "🔄", "📋")
-    val TOGGLE = setOf("⏯", "⏯️", "pp", "p", "toggle", "play pause", "playpause", "👍", "⏸", "⏸️", "▶", "▶️", "resume")
-    val NEXT = setOf("next", "n", "skip", "⏭", "⏭️", "👉", "➡️", ">")
-    val BACK = setOf("back", "b", "prev", "previous", "⏮", "⏮️", "👈", "⬅️", "<")
-    val FWD = setOf("forward", "fwd", "ff", "⏩", "+")
-    val RWD = setOf("rewind", "rw", "⏪", "-", "replay")
-    val LOUDER = setOf("louder", "vol up", "volume up", "up", "🔊", "🔼")
-    val QUIETER = setOf("quieter", "vol down", "volume down", "down", "softer", "🔉", "🔈", "🔽")
-    val PLAYERS = setOf("players", "apps", "list", "?")
 
     /** "  Done!! " → "done", "+ 30" → "+30". Keeps emojis. */
     fun norm(s: String): String = s.lowercase().trim()
@@ -410,79 +259,6 @@ object Cmd {
         .replace(Regex("([+-])\\s+(\\d)"), "$1$2")
         .replace(Regex("\\s+"), " ")
         .trim()
-}
-
-/** Starting a particular media app from the watch ("play spotify"). */
-object Players {
-    /** (package, label) of apps that offer playback to other apps (lock screen, car, watch). */
-    fun list(c: Context): List<Pair<String, String>> = try {
-        c.packageManager.queryIntentServices(Intent("android.media.browse.MediaBrowserService"), 0)
-            .map { it.serviceInfo.packageName }
-            .distinct()
-            .filter { !it.endsWith(".bluetooth") && it != c.packageName }
-            .map { it to c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(it, 0)).toString() }
-            .sortedBy { it.second.lowercase() }
-    } catch (_: Exception) {
-        emptyList()
-    }
-
-    private fun find(c: Context, name: String): Pair<String, String>? {
-        val n = name.lowercase().replace(" ", "")
-        if (n.isEmpty()) return null
-        val all = list(c)
-        val alias = mapOf("yt" to "youtube music", "ytm" to "youtube music", "music" to "youtube music", "pod" to "podcast", "book" to "audible")
-        val want = alias[n]?.replace(" ", "") ?: n
-        return all.firstOrNull { it.second.lowercase().replace(" ", "") == want }
-            ?: all.firstOrNull { it.second.lowercase().replace(" ", "").startsWith(want) }
-            ?: all.firstOrNull { it.second.lowercase().replace(" ", "").contains(want) }
-    }
-
-    /** Ask the app to resume playing without opening it; fall back to a media key + opening it. */
-    fun start(c: Context, name: String): String {
-        val p = find(c, name) ?: return "No player \"$name\". ↩ players"
-        val (pkg, label) = p
-        val svc = c.packageManager.queryIntentServices(Intent("android.media.browse.MediaBrowserService").setPackage(pkg), 0).firstOrNull()?.serviceInfo
-        Watch.later(0) {
-            if (svc == null) {
-                fallback(c, pkg)
-                return@later
-            }
-            var mb: MediaBrowser? = null
-            mb = MediaBrowser(c, ComponentName(pkg, svc.name), object : MediaBrowser.ConnectionCallback() {
-                override fun onConnected() {
-                    try {
-                        MediaController(c, mb!!.sessionToken).transportControls.play()
-                    } catch (_: Exception) {
-                        fallback(c, pkg)
-                    }
-                    Watch.later(4000) { try { mb?.disconnect() } catch (_: Exception) {} }
-                }
-
-                override fun onConnectionFailed() = fallback(c, pkg)
-            }, null)
-            try {
-                mb.connect()
-            } catch (_: Exception) {
-                fallback(c, pkg)
-            }
-        }
-        return "▶ Starting $label…"
-    }
-
-    /**
-     * Many players (YouTube Music, Spotify) only let approved apps connect, and Android 12+ won't
-     * let a player wake itself up from the background. So: bring the app to the front (needs
-     * Launch.allowed), then press Play through the system — which Android does let players obey.
-     */
-    private fun fallback(c: Context, pkg: String) {
-        val i = c.packageManager.getLaunchIntentForPackage(pkg) ?: return
-        Launch.app(c, i)
-        Watch.later(2500) {
-            val am = c.getSystemService(AudioManager::class.java)
-            am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY))
-            am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY))
-        }
-    }
 }
 
 /**
@@ -524,7 +300,6 @@ class WatchReplyReceiver : BroadcastReceiver() {
             try {
                 when {
                     target == "today" -> Watch.todayCommand(app, text)
-                    target == "media" -> Watch.mediaCommand(app, text)
                     target.startsWith("alarm:") -> Watch.alarmCommand(app, target.removePrefix("alarm:"), i.getStringExtra(Alarms.EXTRA_TITLE) ?: "", text)
                 }
             } catch (e: Exception) {
@@ -532,76 +307,6 @@ class WatchReplyReceiver : BroadcastReceiver() {
             } finally {
                 p.finish()
             }
-        }
-    }
-}
-
-/**
- * Notification access is how Android lets an app see and control what's playing (the same
- * sessions the lock screen shows). HQ reads no one's notifications — it only watches media.
- */
-class WatchListener : NotificationListenerService() {
-    private var sessions: MediaSessionManager? = null
-    private val callbacks = mutableMapOf<MediaController, MediaController.Callback>()
-    private val main = Handler(Looper.getMainLooper())
-    private val update = Runnable { refresh() }
-
-    private val changed = MediaSessionManager.OnActiveSessionsChangedListener { list -> watch(list.orEmpty()) }
-
-    override fun onListenerConnected() {
-        sessions = getSystemService(MediaSessionManager::class.java)
-        try {
-            sessions?.addOnActiveSessionsChangedListener(changed, ComponentName(this, WatchListener::class.java))
-            watch(sessions?.getActiveSessions(ComponentName(this, WatchListener::class.java)).orEmpty())
-        } catch (_: SecurityException) {}
-    }
-
-    override fun onListenerDisconnected() {
-        try { sessions?.removeOnActiveSessionsChangedListener(changed) } catch (_: Exception) {}
-        callbacks.forEach { (m, cb) -> m.unregisterCallback(cb) }
-        callbacks.clear()
-    }
-
-    private fun watch(list: List<MediaController>) {
-        callbacks.keys.filter { k -> list.none { it.sessionToken == k.sessionToken } }.forEach { k -> callbacks.remove(k)?.let { k.unregisterCallback(it) } }
-        list.filter { m -> callbacks.keys.none { it.sessionToken == m.sessionToken } }.forEach { m ->
-            val cb = object : MediaController.Callback() {
-                override fun onMetadataChanged(metadata: MediaMetadata?) = soon()
-                override fun onPlaybackStateChanged(state: PlaybackState?) = soon()
-                override fun onSessionDestroyed() = soon()
-            }
-            m.registerCallback(cb, main)
-            callbacks[m] = cb
-        }
-        soon()
-    }
-
-    /** Players fire many events in a burst — wait for them to settle. */
-    private fun soon() {
-        main.removeCallbacks(update)
-        main.postDelayed(update, 1500)
-    }
-
-    /**
-     * Auto mode: keep the remote on the watch while something is playing or paused, and drop it
-     * when the player closes. Only re-posts when the title or play/pause changes, so the watch
-     * isn't buzzed by position updates.
-     */
-    private fun refresh() {
-        if (!Watch.mediaAuto(this)) return
-        val c = applicationContext
-        Watch.runAsync {
-            val m = Watch.current(c)
-            val shown = Hq.prefs(c).getString("watchMediaKey", null)
-            if (m == null) {
-                // Player closed: keep the remote on the watch (so "play <app>" still works), quietly.
-                if (shown != null && shown != Watch.IDLE) Watch.postMedia(c, quiet = true, force = true)
-                return@runAsync
-            }
-            val playing = m.playbackState?.state == PlaybackState.STATE_PLAYING
-            val key = "${if (playing) "▶" else "⏸"} ${m.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: m.packageName}"
-            // First time something plays → alert once so it reaches the watch; after that, quiet updates.
-            if (key != shown) Watch.postMedia(c, quiet = shown != null)
         }
     }
 }

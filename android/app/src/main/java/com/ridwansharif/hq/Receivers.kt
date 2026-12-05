@@ -32,6 +32,8 @@ class BootReceiver : BroadcastReceiver() {
         SyncWorker.schedule(c)
         SyncWorker.now(c)
         Watch.scheduleMorning(c)
+        // 1.3 had a media remote card; media moved to WristLink — clear the leftover card.
+        c.getSystemService(android.app.NotificationManager::class.java).cancel(Watch.OLD_MEDIA_ID)
     }
 }
 

@@ -98,10 +98,9 @@ class WatchActivity : Activity() {
         col.removeAllViews()
         val nm = getSystemService(NotificationManager::class.java)
         val notifOn = nm.areNotificationsEnabled()
-        val mediaOn = Watch.listenerOn(this)
 
         text("⌚ Watch", 26f, bold = true)
-        text("Your Fitbit can't run apps, but it can reply to notifications. HQ turns your replies into commands: finish tasks, snooze, and control whatever is playing.", 14f, muted, top = 6)
+        text("Your Fitbit can't run apps, but it can reply to notifications. HQ turns your replies into commands: finish tasks and snooze. (Media control lives in the WristLink app.)", 14f, muted, top = 6)
 
         box().apply {
             line("1 · On this phone", accent, 13f, true)
@@ -109,17 +108,8 @@ class WatchActivity : Activity() {
             if (!notifOn) button("Allow notifications") {
                 startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
             }
-            line(check(mediaOn, "Media access (Notification access) — for the media remote"))
-            line("Android calls it \"notification access\": it's how apps see what's playing. HQ only looks at media.", muted, 12f)
-            if (!mediaOn) button("Turn on media access") {
-                try {
-                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                } catch (_: Exception) {
-                    startActivity(Intent(Settings.ACTION_SETTINGS))
-                }
-            }
             val canOpen = Launch.allowed(this@WatchActivity)
-            line(check(canOpen, "Open apps from the watch (\"play spotify\", \"open\")"))
+            line(check(canOpen, "Open HQ from the watch (\"open\")"))
             line("Android only lets an app open other apps in the background with \"Display over other apps\" (HQ never draws over anything).", muted, 12f)
             if (!canOpen) button("Allow display over other apps") {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName")))
@@ -130,8 +120,8 @@ class WatchActivity : Activity() {
             line("2 · In the Fitbit app", accent, 13f, true)
             line("• Versa 4 → Notifications → App notifications → turn on HQ.")
             line("• Quick replies → (HQ, or Default replies) → set short ones you'll tap a lot, e.g.:")
-            line("   done · skip · list · ⏯ · next", live, 14f, true)
-            line("• Voice replies work too (\"done 2\", \"play spotify\", \"plus 30\").", muted, 13f)
+            line("   done · skip · snooze · list", live, 14f, true)
+            line("• Voice replies work too (\"done 2\").", muted, 13f)
         }
 
         box().apply {
@@ -140,22 +130,10 @@ class WatchActivity : Activity() {
                 Watch.runAsync { Watch.postToday(applicationContext, "👋 From HQ — reply to this", quiet = false) }
                 Toast.makeText(this@WatchActivity, "Sent — check your watch", Toast.LENGTH_SHORT).show()
             }
-            button("Send media remote to watch") {
-                Watch.runAsync { Watch.postMedia(applicationContext, "🎵 Remote ready", quiet = false, force = true) }
-                Toast.makeText(this@WatchActivity, "Sent — check your watch", Toast.LENGTH_SHORT).show()
-            }
         }
 
         box().apply {
             line("Options", accent, 13f, true)
-            addView(Switch(this@WatchActivity).apply {
-                text = "Media remote follows what's playing (pops up when a player starts, updates on track change, stays as \"Nothing playing\" so you can start one)"
-                setTextColor(fg)
-                textSize = 14f
-                isChecked = Watch.mediaAuto(this@WatchActivity)
-                setPadding(0, dp(8), 0, dp(8))
-                setOnCheckedChangeListener { _, on -> Watch.setMediaAuto(this@WatchActivity, on) }
-            })
             line("Morning Today card at (HH:MM, empty = off)", fg, 14f)
             val m = Watch.morningMin(this@WatchActivity)
             val time = EditText(this@WatchActivity).apply {
@@ -185,8 +163,6 @@ class WatchActivity : Activity() {
             line("Replies you can send", accent, 13f, true)
             line("Today card", fg, 14f, true)
             line("done · done 2 · skip · snooze · start · list · open\n👍 ✅ = done   😴 ⏰ = snooze   👉 = skip", muted, 13f)
-            line("Media remote", fg, 14f, true)
-            line("⏯ (or 👍) · next · back · +30 · -30 · +120 · louder · quieter · stop\nplay spotify · play audible · players (lists your media apps)", muted, 13f)
             line("Alarms", fg, 14f, true)
             line("Reply done · snooze · start to a ringing HQ alarm.", muted, 13f)
         }

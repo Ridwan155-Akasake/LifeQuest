@@ -34,10 +34,6 @@
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
-        <!-- Media apps the watch can start ("play spotify"). -->
-        <intent>
-            <action android:name="android.media.browse.MediaBrowserService" />
-        </intent>
     </queries>
 
     <application
@@ -61,22 +57,13 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
-        <!-- ⌚ Fitbit bridge: setup screen, reply receiver, media access (see Watch.kt). -->
+        <!-- ⌚ Fitbit bridge: setup screen + reply receiver (see Watch.kt). Media → WristLink app. -->
         <activity
             android:name=".WatchActivity"
             android:exported="true"
             android:label="Watch"
             android:taskAffinity=".watch" />
         <receiver android:name=".WatchReplyReceiver" android:exported="false" />
-        <service
-            android:name=".WatchListener"
-            android:exported="true"
-            android:label="HQ media remote (watch)"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
 
         <activity
             android:name=".AlarmActivity"

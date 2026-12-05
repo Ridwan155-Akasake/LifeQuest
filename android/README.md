@@ -10,7 +10,7 @@ HQ in an app, plus what a website can't do on a phone:
 | **Widgets** | **Now** (task + START), **Today** (✓ to finish, tap to open, tabs All · Personal · Work), **Quick add** (a search bar: tap → floating box to type or 🎤), **Clipboard** (bar + latest clips, tap to copy), **Feed** (done, reminders, Telegram/homelab). |
 | **Voice** (1.2) | 🎤 in HQ or the floating box shows a glowing orb that follows your voice; words appear live. | Microphone (asked the first time) | Settings → Android app → Home-screen widgets (or long-press home → Widgets → HQ) |
 | **Dictate / photo** | 🎤 uses the phone's speech recognizer; 📷 the camera or gallery. | — |
-| **⌚ Watch** (1.3) | Fitbit (or any watch that mirrors notifications + quick replies): a **Today card** (reply done · done 2 · skip · snooze · list · open), a **media remote** for whatever is playing (⏯ · next · back · +30 · -30 · louder · play spotify · players), and HQ alarms take **done / snooze / start** as replies. Setup screen: long-press the HQ icon → **⌚ Watch**. | Notifications; Notification access (media); "Display over other apps" (to open apps from a reply); in the Fitbit app: HQ notifications on |
+| **⌚ Watch** (1.3, trimmed in 1.4) | Fitbit (or any watch that mirrors notifications + quick replies): a **Today card** (reply done · done 2 · skip · snooze · list · open) and HQ alarms take **done / snooze / start** as replies. Setup screen: long-press the HQ icon → **⌚ Watch**. The 1.3 media remote moved to the separate **WristLink** app in 1.4. | Notifications; "Display over other apps" (to open the app from a reply); in the Fitbit app: HQ notifications on |
 
 HQ → **Settings → Android app** (inside the app) shows each permission with a **Turn on** button,
 the app picker for the focus lock, a **Test alarm** and **Sync alarms now**.
@@ -32,7 +32,13 @@ the app picker for the focus lock, a **Test alarm** and **Sync alarms now**.
 - Widget: `GET /api/native/now`.
 - Focus lock: an Accessibility service that only listens for "an app came to the front".
 
-## Watch (Fitbit Versa 4) — 1.3
+## Watch (Fitbit Versa 4) — 1.3, trimmed in 1.4
+
+**1.4:** the media remote below was removed from HQ (on the real Versa 4 the Fitbit app ignores
+RemoteInput choices and only offers its own preset replies, so media commands didn't work) and
+lives on in the standalone **WristLink** app (`Personal_Projects/wristlink`). HQ keeps the Today
+card, alarm replies, the morning card and "open". On boot, HQ cancels 1.3's leftover media card
+(`Watch.OLD_MEDIA_ID`). The media notes below are kept as history.
 
 The Versa 4 has no app SDK (and Google blocked third-party apps on all Versa/Sense watches from
 2026-11-28). What it *does* do: show phone notifications and send **replies** (quick replies,
