@@ -398,3 +398,46 @@ export async function deleteClipAction(clipId: string) {
 export async function setEnergyAction(level: string | null) {
   return run(() => energy.setEnergy(level === null ? null : z.enum(ENERGIES).parse(level)));
 }
+
+// ── Outcomes + quest editing ─────────────────────────────────────────────────
+
+/** Close a task/quest: done | alternative | failed | abandoned (+ note, + optional next step). */
+export async function finishTaskAction(taskId: string, input: unknown): Promise<Result<work.DoneResult & { outcome: work.Outcome; player: play.Player; reward: string | null; next?: { id: string; title: string } }>> {
+  await requireUser();
+  try {
+    const v = z
+      .object({
+        outcome: z.enum(work.OUTCOMES),
+        note: z.string().trim().max(1000).nullable().optional(),
+        nextStep: z.string().trim().max(300).nullable().optional(),
+      })
+      .parse(input);
+    const tid = id.parse(taskId);
+    const before = await db.task.findUnique({ where: { id: tid }, select: { title: true, kind: true, status: true, reward: true, space: { select: { name: true } } } });
+    const scope = await getScope();
+    const res = await work.finishTask(tid, v.outcome, v.note, v.nextStep, { spaces: scope.spaces, phrases: scope.settings.phrases });
+    const player = await play.getPlayer();
+    const finished = v.outcome === "done" || v.outcome === "alternative";
+    if (finished && before && before.status !== "done" && before.kind !== "step") after(() => receipt({ title: before.title, xp: res.xp, boss: res.boss, space: before.space?.name, taskId: tid }));
+    revalidatePath("/", "layout");
+    return { ok: true, data: { ...res, player, reward: finished ? (before?.reward ?? null) : null } };
+  } catch (e) {
+    if (e instanceof z.ZodError) return { ok: false, error: e.issues[0]?.message ?? "Invalid input" };
+    return { ok: false, error: e instanceof Error ? e.message : "Something went wrong" };
+  }
+}
+
+export async function reopenTaskAction(taskId: string) {
+  return run(() => work.reopenTask(id.parse(taskId)));
+}
+
+/** Quest editing: put steps in this order. */
+export async function reorderStepsAction(parentId: string, ids: string[]) {
+  return run(async () => {
+    const pid = id.parse(parentId);
+    const list = z.array(id).max(200).parse(ids);
+    await db.$transaction(async (tx) => {
+      for (const [order, sid] of list.entries()) await tx.task.updateMany({ where: { id: sid, parentId: pid }, data: { order } });
+    });
+  });
+}

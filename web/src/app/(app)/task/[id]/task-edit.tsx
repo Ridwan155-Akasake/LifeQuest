@@ -25,6 +25,8 @@ export function TaskEdit({
   spaceId,
   estimateMin,
   spaces,
+  areaId = null,
+  areas = [],
 }: {
   id: string;
   dueOn: string | null;
@@ -35,6 +37,8 @@ export function TaskEdit({
   spaceId: string | null;
   estimateMin: number | null;
   spaces: { id: string; name: string }[];
+  areaId?: string | null;
+  areas?: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -90,6 +94,19 @@ export function TaskEdit({
             ))}
           </select>
         </label>
+        {areas.length > 0 && (
+          <label className="flex flex-col gap-1">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-fg-faint">Campaign</span>
+            <select defaultValue={areaId ?? ""} onChange={(e) => save({ areaId: e.target.value || null })} className={field}>
+              <option value="">—</option>
+              {areas.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="flex flex-col gap-1">
           <span className="font-mono text-[10px] uppercase tracking-wider text-fg-faint">Takes about</span>
           <select defaultValue={estimateMin ?? ""} onChange={(e) => save({ estimateMin: e.target.value ? Number(e.target.value) : null })} className={field}>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { setEnergyAction } from "@/lib/actions";
+import { finishTaskAction, setEnergyAction } from "@/lib/actions";
 import { cn } from "@/lib/cn";
 import { formatClock } from "@/lib/dates";
 import type { Home, NowItem } from "@/lib/play";
@@ -94,5 +94,47 @@ export function RoutineStrip({ routines }: { routines: Home["routines"] }) {
         ))}
       </div>
     </section>
+  );
+}
+
+/** "Not doing it": let go of the NOW task with a short reason (no guilt, no XP, it's closed). */
+export function LetGo({ id, title }: { id: string; title: string }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [err, setErr] = useState("");
+  const [pending, start] = useTransition();
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="underline underline-offset-4 hover:text-stop">
+        Not doing it
+      </button>
+    );
+  return (
+    <form
+      className="mt-3 flex w-full flex-col gap-2 rounded-card border border-stop/40 bg-stop/5 p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (reason.trim().length < 3) return setErr("A few words on why — future you will want to know.");
+        start(async () => {
+          const res = await finishTaskAction(id, { outcome: "abandoned", note: reason.trim() });
+          if (!res.ok) return setErr(res.error);
+          setOpen(false);
+        });
+      }}
+    >
+      <label className="text-sm">
+        Let go of <b>{title}</b>? Why:
+      </label>
+      <input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="e.g. no longer needed / not worth it / someone else did it" className="h-10 rounded-btn border border-line-strong bg-base px-3 text-sm outline-none focus:border-accent" />
+      {err && <p className="text-xs text-stop">{err}</p>}
+      <div className="flex gap-2">
+        <button disabled={pending} className="rounded-btn bg-stop/80 px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50">
+          {pending ? "…" : "Let it go"}
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className="px-3 text-sm text-fg-muted hover:text-fg">
+          Keep it
+        </button>
+      </div>
+    </form>
   );
 }

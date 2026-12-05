@@ -2,11 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { StartDone } from "@/components/play/start-button";
-import { CheckToggle, CopyButton } from "@/components/today/toggles";
+import { OutcomeBanner, OutcomeControl } from "@/components/task/outcome";
+import { StepsEditor, TitleEdit } from "@/components/task/quest-edit";
 import { Chip, DueLabel, PriorityBadge, Progress } from "@/components/ui/badges";
 import { fromDbDate, recurrenceLabel, todayISO } from "@/lib/dates";
 import { CATEGORY_LABEL, isClosed, type Category } from "@/lib/domain";
 import { getSettings, listSpaces } from "@/lib/scope";
+import { db } from "@/lib/db";
 import { getTask } from "@/lib/work";
 import { Attachments } from "./attachments";
 import { AddSteps, TaskDetails } from "./task-details";
@@ -19,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function TaskPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [t, spaces, settings] = await Promise.all([getTask(id), listSpaces(), getSettings()]);
+  const [t, spaces, settings, areas] = await Promise.all([getTask(id), listSpaces(), getSettings(), db.area.findMany({ where: { archivedAt: null }, orderBy: [{ order: "asc" }, { name: "asc" }], select: { id: true, name: true } })]);
   if (!t) notFound();
   const today = todayISO();
   const done = t.steps.filter((s) => s.status === "done").length;
@@ -45,7 +47,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           {t.weeklyFocus && <Chip tone="warn">★ weekly focus</Chip>}
           <span className="font-mono text-[11px] text-fg-faint">{t.column?.title ?? CATEGORY_LABEL[t.status as Category] ?? t.status}</span>
         </div>
-        <h1 className={closed ? "mt-3 font-display text-4xl font-extrabold text-fg-muted line-through" : "mt-3 font-display text-4xl font-extrabold"}>{t.title}</h1>
+        <TitleEdit id={t.id} title={t.title} closed={closed} />
         <div className="mt-2 flex flex-wrap items-center gap-4">
           <PriorityBadge priority={t.priority} />
           {t.dueOn && <DueLabel dueOn={fromDbDate(t.dueOn)} today={today} closed={closed} />}
@@ -56,9 +58,11 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
             </span>
           )}
         </div>
-        {!closed && t.kind !== "quest" && (
-          <StartDone task={{ id: t.id, title: t.title, kind: t.kind === "habit" ? "habit" : t.kind === "step" ? "step" : "task", estimateMin: t.estimateMin, steps: t.steps.map((x) => ({ id: x.id, title: x.title, done: x.status === "done" })) }} />
+        {!closed && t.kind === "habit" && <StartDone task={{ id: t.id, title: t.title, kind: "habit", estimateMin: t.estimateMin }} />}
+        {!closed && t.kind !== "habit" && (
+          <OutcomeControl quest={t.kind === "quest"} task={{ id: t.id, title: t.title, kind: t.kind === "step" ? "step" : "task", estimateMin: t.estimateMin, steps: t.steps.map((x) => ({ id: x.id, title: x.title, done: x.status === "done" })) }} />
         )}
+        {closed && <OutcomeBanner taskId={t.id} outcome={t.outcome} note={t.outcomeNote} />}
         {(t.firstStep || t.why) && !closed && (
           <div className="mt-4 flex flex-col gap-1.5 rounded-card border border-accent/30 bg-accent/5 px-4 py-3">
             {t.firstStep && (
@@ -72,7 +76,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
             {t.reward && <p className="text-sm text-fg-muted">🍬 After: {t.reward}</p>}
           </div>
         )}
-        {t.kind !== "habit" && <TaskEdit id={t.id} dueOn={t.dueOn ? fromDbDate(t.dueOn) : null} dueTime={t.dueTime} recurrence={t.recurrence} priority={t.priority} backHref={back.href} spaceId={t.spaceId} estimateMin={t.estimateMin} spaces={spaces} />}
+        {t.kind !== "habit" && <TaskEdit id={t.id} dueOn={t.dueOn ? fromDbDate(t.dueOn) : null} dueTime={t.dueTime} recurrence={t.recurrence} priority={t.priority} backHref={back.href} spaceId={t.spaceId} estimateMin={t.estimateMin} spaces={spaces} areaId={t.areaId} areas={areas} />}
       </header>
 
       {t.kind !== "habit" && (
@@ -101,26 +105,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
               </div>
             )}
           </div>
-          <ol className="flex flex-col gap-2">
-            {t.steps.map((s) => (
-              <li key={s.id} className="rounded-btn border border-line bg-base-2 p-3">
-                <div className="flex items-start gap-3">
-                  <CheckToggle id={s.id} kind="step" checked={s.status === "done"} label={s.title} xp={s.xp} />
-                  <span className={s.status === "done" ? "text-fg-muted line-through decoration-fg-faint" : ""}>{s.title}</span>
-                </div>
-                {s.claudePrompt && (
-                  <div className="mt-2 ml-8 flex items-start gap-2 rounded-btn border border-accent/20 bg-accent/5 px-3 py-2">
-                    <p className="flex-1 text-sm text-fg-muted">
-                      <span aria-hidden>💬 </span>
-                      <span className="sr-only">Ask Claude: </span>
-                      {s.claudePrompt}
-                    </p>
-                    <CopyButton text={s.claudePrompt} />
-                  </div>
-                )}
-              </li>
-            ))}
-          </ol>
+          <StepsEditor parentId={t.id} steps={t.steps.map((x) => ({ id: x.id, title: x.title, status: x.status, xp: x.xp, claudePrompt: x.claudePrompt, outcome: x.outcome }))} />
           <AddSteps taskId={t.id} title={t.title} quest={t.kind === "quest"} />
         </section>
       )}

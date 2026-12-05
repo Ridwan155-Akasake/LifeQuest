@@ -209,6 +209,11 @@ model Task {
   gcalAccountId String?
   gcalSyncedAt  DateTime?
   completedAt   DateTime?
+  /// How it ended: done | alternative (done differently) | failed (didn't work out) |
+  /// abandoned (not doing it / no longer needed). Null while open.
+  outcome       String?
+  /// What happened instead / why it didn't work / why it was abandoned (required for abandoned).
+  outcomeNote   String?
   archivedAt    DateTime?
   /// LifeQuest `weekly_focus: true`.
   weeklyFocus   Boolean   @default(false)

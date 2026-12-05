@@ -150,7 +150,7 @@ export type FeedEntry = {
 
 // vault.imported is left out: one import writes a row per quest, which would flood the feed.
 // digest.sent too: the digest itself is a FeedItem now (with what it said).
-const FEED_TYPES = ["task.completed", "task.reopened", "task.created", "habit.checked", "boss.defeated", "focus.ended"];
+const FEED_TYPES = ["task.completed", "task.reopened", "task.created", "habit.checked", "boss.defeated", "focus.ended", "task.alternative", "task.failed", "task.abandoned"];
 
 const ITEM_TEXT: Record<string, (title: string) => string> = {
   reminder: (t) => `Reminder: ${t}`,
@@ -179,7 +179,7 @@ export async function getFeed(scope: Prisma.TaskWhereInput, take = 60, before?: 
     wantActivity
       ? db.activity.findMany({
           where: {
-            type: { in: group === "done" ? ["task.completed", "habit.checked", "boss.defeated"] : group === "other" ? ["task.created", "task.reopened", "focus.ended"] : FEED_TYPES },
+            type: { in: group === "done" ? ["task.completed", "habit.checked", "boss.defeated", "task.alternative"] : group === "other" ? ["task.created", "task.reopened", "focus.ended", "task.failed", "task.abandoned"] : FEED_TYPES },
             ...(before ? { createdAt: { lt: before } } : {}),
             ...(scoped ? { OR: [{ taskId: null }, { task: { AND: [scope] } }] } : {}),
           },
@@ -213,7 +213,15 @@ export async function getFeed(scope: Prisma.TaskWhereInput, take = 60, before?: 
         ? d.repeat
           ? `Finished “${title}” — repeats, next ${typeof d.next === "string" ? relativeDue(d.next, fromDbDate(a.on)).label.toLowerCase() : "soon"}`
           : `Finished “${title}”`
-        : a.type === "task.reopened"
+        : a.type === "task.alternative"
+          ? `Done differently: “${title}”`
+          : a.type === "task.failed"
+            ? d.repeat
+              ? `Didn’t work out this time: “${title}” — next one is lined up`
+              : `Didn’t work out: “${title}” (+${a.xp} XP for trying)`
+            : a.type === "task.abandoned"
+              ? `Let go of “${title}”`
+              : a.type === "task.reopened"
           ? `Reopened “${title}”`
           : a.type === "task.created"
             ? `Added “${title}”`
@@ -226,8 +234,9 @@ export async function getFeed(scope: Prisma.TaskWhereInput, take = 60, before?: 
                   : Number(d.minutes) < 1
                     ? `Started a focus on “${title}”`
                     : `Focused ${d.minutes} min on “${title}”`;
-    const group: FeedGroup = ["task.completed", "habit.checked", "boss.defeated"].includes(a.type) ? "done" : "other";
-    return { id: a.id, at: a.createdAt.toISOString(), day: fromDbDate(a.on), time: formatClock(clockOf(a.createdAt)), type: a.type, group, text, body: null, channel: null, xp: a.xp, taskId: a.taskId, space: a.task?.space ?? null };
+    const group: FeedGroup = ["task.completed", "habit.checked", "boss.defeated", "task.alternative"].includes(a.type) ? "done" : "other";
+    const body = ["task.alternative", "task.failed", "task.abandoned"].includes(a.type) && typeof d.note === "string" ? d.note : null;
+    return { id: a.id, at: a.createdAt.toISOString(), day: fromDbDate(a.on), time: formatClock(clockOf(a.createdAt)), type: a.type, group, text, body, channel: null, xp: a.xp, taskId: a.taskId, space: a.task?.space ?? null };
   });
   const fromItems = items
     .filter((i) => !i.taskId || !scoped || spaceOf.has(i.taskId))

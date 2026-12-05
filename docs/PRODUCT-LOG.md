@@ -87,6 +87,17 @@ User: *"Make the app available to others, but the database still needs to be my 
 | B3 | Beta copy on the server + Cloudflare tunnel for lifequest.arcnir.com + beta Android app | ⬜ |
 | B4 | Invite Rakib, collect feedback | ⬜ |
 
+## Round — "Outcomes, trackers, ARCNIR write-back" (requested 2026-12-05)
+
+User's list (in their order), with the design:
+
+| # | Request | Design | Status |
+|---|---|---|---|
+| 1 | **Send tasks and task updates from HQ to ARCNIR** | Today HQ only *reads* ARCNIR (read-only login, on purpose). Writing back changes a live client system, so scope + access need the user's call first (what to send; a write-capable login on Neon or an ARCNIR API) | ⬜ needs decision |
+| 2 | **Abandoned / not doing** for quests and tasks, **with a short reason**; **quest editing** | Outcome "abandoned" closes it with a required reason (shown on the item, in the Feed and the weekly review as "let go of"). Quests get an edit mode: title, description, campaign, priority; steps can be renamed, deleted, reordered. Also "Not doing it" right on the Now screen | 🧪 16/16 tests |
+| 3 | **Outcomes:** complete · failed · alternative result · add next step · abandoned / no longer needed | One "how did it end?" control on tasks *and* quests. Done = full XP; **done differently** = full XP + what happened; **didn't work out** = small XP for trying + note; **abandoned** = 0 XP, reason required. Any outcome can add a **next step** (same quest/space). Reopen undoes it (XP reversed) | 🧪 |
+| 4 | **Mood & energy log** (every change) + more metrics: mood, anger, sadness, anxiety, low mood, irritability, productivity… **Food & water** logger with reminders; **pee / poop**; a private personal tracker; **custom loggers** for others; **med reminders** | A general *Trackers* feature: scale (1–5 faces), count (+1), amount (with unit + daily target) and yes/no types, optional reminders (every N min in a window, or at set times; meds repeat until logged). Presets: a quick **Check-in** (all mood metrics in one sheet), Water, Meals, Pee, Poop, Meds. The energy picker logs to Energy each time it changes. The personal private tracker is a preset only on the owner's account; anyone can make their own private custom trackers. Private trackers never show in the Feed, widgets or anywhere shared | ⬜ |
+
 ## Idea backlog 💡
 
 - **Time-guess check** — compare estimates with real focus minutes ("you usually take 1.5× your guess").

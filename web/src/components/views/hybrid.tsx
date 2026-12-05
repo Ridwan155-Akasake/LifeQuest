@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import type { Home, NowItem } from "@/lib/play";
 import { usePlay } from "@/components/play/play-provider";
 import { PlayerBar } from "@/components/play/player-bar";
-import { EnergyPicker, RoutineStrip, WaitingCard } from "./now-extras";
+import { EnergyPicker, LetGo, RoutineStrip, WaitingCard } from "./now-extras";
 import { BossCard, HabitStrip, SpaceTag, StepList } from "./shared";
 
 const SKIP_KEY = "hq_skipped";
@@ -109,6 +109,7 @@ export function HybridView({ home }: { home: Home }) {
               <button type="button" onClick={() => skip(now)} className="underline underline-offset-4 hover:text-fg">
                 Not now
               </button>
+              {now.kind === "task" && <LetGo key={now.id} id={now.id} title={now.title} />}
               {now.kind === "task" && (
                 <button type="button" onClick={() => setSplit((s) => !s)} aria-expanded={split} className="underline underline-offset-4 hover:text-fg">
                   Too big? Split it

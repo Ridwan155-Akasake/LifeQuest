@@ -22,6 +22,8 @@ type Reward = { title: string; xp: number; boss: boolean; nextDue?: string; focu
 type Ctx = {
   start: (task: PlayTask) => void;
   complete: (task: PlayTask) => Promise<boolean>;
+  /** Show the reward screen for something finished elsewhere (e.g. "done differently"). */
+  celebrate: (r: { title: string; xp: number; boss: boolean; player: Player | null; treat?: string | null; nextDue?: string }) => void;
   focusing: string | null;
   error: string;
 };
@@ -247,7 +249,7 @@ export function PlayProvider({ children, sound, level, rewards = [] }: { childre
   const C = 2 * Math.PI * R;
 
   return (
-    <PlayCtx.Provider value={{ start: begin, complete, focusing: focus?.task.id ?? null, error }}>
+    <PlayCtx.Provider value={{ start: begin, complete, celebrate: showReward, focusing: focus?.task.id ?? null, error }}>
       {children}
 
       {error && !focus && (

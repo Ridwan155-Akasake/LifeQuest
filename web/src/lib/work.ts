@@ -202,9 +202,110 @@ export async function setTaskDone(id: string, done: boolean): Promise<DoneResult
       return { nextDue: next, xp: t.xp + (boss ? BOSS_BONUS_XP : 0), boss };
     }
     const gained = done && t.status !== "done" ? t.xp : 0;
-    await applyStatus(tx, t, done ? "done" : "todo");
+    await applyStatus(tx, t, done ? "done" : "todo", done ? { outcome: "done" } : { outcome: null, outcomeNote: null });
     await bonus();
     return { xp: gained + (boss ? BOSS_BONUS_XP : 0), boss };
+  });
+}
+
+// ── Outcomes: how a task or quest ended ──────────────────────────────────────
+
+export const OUTCOMES = ["done", "alternative", "failed", "abandoned"] as const;
+export type Outcome = (typeof OUTCOMES)[number];
+/** "Didn't work out" still earns a little: trying counts. */
+export const FAILED_XP = 3;
+
+/** The board column a closed card moves to. "Let go" (canceled) is created on first use. */
+async function closingColumn(tx: Tx, boardId: string | null, category: "done" | "canceled") {
+  if (!boardId) return undefined;
+  const col = await tx.column.findFirst({ where: { boardId, category }, orderBy: { order: "asc" }, select: { id: true } });
+  if (col) return col.id;
+  if (category === "done") return undefined;
+  const last = await tx.column.findFirst({ where: { boardId }, orderBy: { order: "desc" }, select: { order: true } });
+  return (await tx.column.create({ data: { boardId, title: "Let go", category: "canceled", order: (last?.order ?? 0) + 1 } })).id;
+}
+
+const noReminders = { remindAt: null, remindedAt: null, nagNextAt: null, nagCount: 0 } as const;
+
+/**
+ * Close a task or quest with an outcome:
+ *  - done: as before (XP, boss bonus, repeats roll forward)
+ *  - alternative ("done differently"): same XP as done, plus what happened instead
+ *  - failed ("didn't work out"): small XP for trying + a note; a repeating task rolls on
+ *  - abandoned ("not doing it / no longer needed"): no XP, reason required; open steps close too
+ * Optionally adds a next step (same quest, or same space + campaign).
+ */
+export async function finishTask(id: string, outcome: Outcome, note?: string | null, nextStep?: string | null, ctx?: { spaces: { id: string; slug: string }[]; phrases?: CapturePhrase[] }) {
+  const reason = note?.trim() || null;
+  if (outcome === "abandoned" && (!reason || reason.length < 3)) throw new Error("Say why in a few words — future you will want to know.");
+  const t0 = await db.task.findUnique({ where: { id }, select: { id: true, title: true, kind: true, parentId: true, spaceId: true, areaId: true, boardId: true, recurrence: true } });
+  if (!t0) throw new Error("Task not found");
+
+  let result: DoneResult & { outcome: Outcome };
+  if (outcome === "done" || outcome === "alternative") {
+    const r = await setTaskDone(id, true);
+    result = { ...r, outcome };
+    if (!r.nextDue) {
+      // Closed for good: remember how, and move the card to Done on its board.
+      await db.$transaction(async (tx) => {
+        const columnId = await closingColumn(tx, t0.boardId, "done");
+        await tx.task.update({ where: { id }, data: { outcome, outcomeNote: reason, ...(columnId ? { columnId } : {}) } });
+      });
+    }
+    if (outcome === "alternative") await db.activity.create({ data: { taskId: id, type: "task.alternative", on: toDbDate(todayISO()), data: { note: reason } } });
+  } else {
+    result = await db.$transaction(async (tx) => {
+      const t = await tx.task.findUnique({ where: { id }, select: { id: true, status: true, kind: true, recurrence: true, dueOn: true, dueTime: true, meta: true, boardId: true } });
+      if (!t) throw new Error("Task not found");
+      const today = todayISO();
+      const xp = outcome === "failed" ? FAILED_XP : 0;
+      const type = outcome === "failed" ? "task.failed" : "task.abandoned";
+      // A repeating task that didn't work out this time just moves on to the next one.
+      if (outcome === "failed" && t.recurrence && t.kind !== "habit") {
+        const from = t.dueOn ? fromDbDate(t.dueOn) : today;
+        const monthDay = (t.meta as { monthDay?: unknown } | null)?.monthDay;
+        const next = nextDue(t.recurrence, from, today, typeof monthDay === "number" ? monthDay : undefined);
+        await tx.task.update({ where: { id }, data: { dueOn: toDbDate(next), status: "todo", completedAt: null, ...reminderFor(next, t.dueTime), nagCount: 0, nagNextAt: null } });
+        await tx.activity.create({ data: { taskId: id, type, xp, on: toDbDate(today), data: { note: reason, repeat: true, was: from, next } } });
+        return { xp, boss: false, nextDue: next, outcome };
+      }
+      const columnId = await closingColumn(tx, t.boardId, "canceled");
+      await tx.task.update({ where: { id }, data: { status: "canceled", completedAt: new Date(), outcome, outcomeNote: reason, ...noReminders, ...(columnId ? { columnId } : {}) } });
+      if (t.kind === "quest" && outcome === "abandoned") {
+        await tx.task.updateMany({ where: { parentId: id, status: { notIn: [...CLOSED] } }, data: { status: "canceled", outcome: "abandoned", outcomeNote: "Quest abandoned", ...noReminders } });
+      }
+      await tx.activity.create({ data: { taskId: id, type, xp, on: toDbDate(today), data: { note: reason, kind: t.kind } } });
+      return { xp, boss: false, outcome };
+    });
+  }
+
+  let next: { id: string; title: string } | undefined;
+  const step = nextStep?.trim();
+  if (step) {
+    if (t0.parentId) {
+      const created = await createTask({ title: step.slice(0, 200), kind: "step", parentId: t0.parentId, priority: "medium" });
+      next = { id: created.id, title: created.title };
+    } else {
+      const created = await quickCapture(step, { spaceId: t0.spaceId ?? undefined, spaces: ctx?.spaces ?? [], phrases: ctx?.phrases });
+      if (t0.areaId) await db.task.update({ where: { id: created.id }, data: { areaId: t0.areaId } });
+      await db.task.update({ where: { id: created.id }, data: { meta: { after: id } } });
+      next = { id: created.id, title: created.title };
+    }
+  }
+  return { ...result, next };
+}
+
+/** Undo an outcome: back to open (XP from done / failed is taken back). */
+export async function reopenTask(id: string) {
+  const t = await db.task.findUnique({ where: { id }, select: { id: true, status: true, outcome: true, boardId: true, kind: true } });
+  if (!t) throw new Error("Task not found");
+  if (t.status === "done") await setTaskDone(id, false);
+  else if (t.status === "canceled") {
+    await db.activity.create({ data: { taskId: id, type: "task.reopened", xp: t.outcome === "failed" ? -FAILED_XP : 0, on: toDbDate(todayISO()), data: { from: t.outcome ?? "canceled" } } });
+  }
+  await db.$transaction(async (tx) => {
+    const col = t.boardId ? await tx.column.findFirst({ where: { boardId: t.boardId, category: { in: ["todo", "in-progress", "backlog"] } }, orderBy: [{ order: "asc" }], select: { id: true, category: true } }) : null;
+    await tx.task.update({ where: { id }, data: { status: col?.category ?? "todo", completedAt: null, outcome: null, outcomeNote: null, ...(col ? { columnId: col.id } : {}) } });
   });
 }
 
