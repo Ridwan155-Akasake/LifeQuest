@@ -7,6 +7,8 @@ import { getPlayer } from "@/lib/play";
 import { reviewDoneThisWeek } from "@/lib/review";
 import { getScope } from "@/lib/scope";
 import { listBoards } from "@/lib/work";
+import { appName } from "@/components/account/auth-card";
+import { Welcome } from "@/components/account/welcome";
 import { CaptureBar } from "@/components/capture/capture-bar";
 import { MiniWindowButton } from "@/components/mini/mini-view";
 import { PlayProvider } from "@/components/play/play-provider";
@@ -20,7 +22,7 @@ export const dynamic = "force-dynamic";
  * bottom. Desktop: sidebar. The PlayProvider (focus timer + rewards) wraps every page.
  */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  await requireUser();
+  const me = await requireUser();
   const sunday = weekdayOf(todayISO()) === "sun";
   const [boards, scope, player, reviewed] = await Promise.all([listBoards(), getScope(), getPlayer(), sunday ? reviewDoneThisWeek() : Promise.resolve(true)]);
   const spaces = scope.spaces.map(({ slug, name, color }) => ({ slug, name, color }));
@@ -31,10 +33,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="flex min-h-dvh flex-col md:flex-row">
         <aside className="hidden border-r border-line bg-base-2 md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:px-3 md:py-5">
           <Link href="/" className="px-3 pb-6 font-display text-xl font-extrabold tracking-tight">
-            HQ<span className="text-accent">.</span>
+            {appName()}<span className="text-accent">.</span>
           </Link>
           {/* Simple-tracker scope: the job-hunt board is parked (data kept, just not in the menu). */}
-          <SideNav boards={boards.filter((b) => b.kind !== "jobs")} />
+          <SideNav boards={boards.filter((b) => b.kind !== "jobs")} admin={me.role === "owner"} />
           <MiniWindowButton className="mt-auto mb-3 rounded-btn border border-line px-3 py-2 text-left text-xs text-fg-muted hover:border-accent hover:text-fg" />
           <form action={logoutAction} className="px-3">
             <button className="text-xs text-fg-faint hover:text-fg">Sign out</button>
@@ -43,12 +45,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <main className="min-w-0 flex-1 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28 md:px-8 md:pt-6 md:pb-10">
           <div className="mx-auto flex max-w-5xl flex-col gap-3">
             <div className="flex items-center gap-3">
-              <Link href="/" className="font-display text-lg font-extrabold md:hidden" aria-label="HQ home">
-                HQ<span className="text-accent">.</span>
+              <Link href="/" className="font-display text-lg font-extrabold md:hidden" aria-label={`${appName()} home`}>
+                {appName()}<span className="text-accent">.</span>
               </Link>
               <SpaceSwitcher active={scope.active} spaces={spaces} resting={resting} workStart={formatClock(scope.settings.workHours.start)} />
             </div>
             <CaptureBar spaces={spaces} activeSpace={scope.active} phrases={scope.settings.phrases} headsUpDefault={scope.settings.reminders.headsUpMin} />
+            <Welcome name={me.name} />
             {!reviewed && (
               <Link href="/review" className="flex items-center justify-between gap-3 rounded-card border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm">
                 <span>

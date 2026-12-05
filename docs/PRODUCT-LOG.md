@@ -82,8 +82,8 @@ User: *"Make the app available to others, but the database still needs to be my 
 
 | Phase | What | Status |
 |---|---|---|
-| B1 | Accounts in the code: every row has an owner, every query limited to the signed-in person, cross-user leak tests | ⬜ |
-| B2 | Admin page + invite links, /join (pick own password), change password, data export, privacy note | ⬜ |
+| B1 | Accounts in the code: every row has an owner, every query limited to the signed-in person, cross-user leak tests | 🧪 30/30 isolation tests |
+| B2 | Admin page + invite links, /join (pick own password), change password, data export, privacy note | 🧪 browser + 15/15 account tests |
 | B3 | Beta copy on the server + Cloudflare tunnel for lifequest.arcnir.com + beta Android app | ⬜ |
 | B4 | Invite Rakib, collect feedback | ⬜ |
 

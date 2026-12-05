@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { logoutAction } from "@/app/login/actions";
+import { isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { addDays, todayISO, toDbDate } from "@/lib/dates";
 import { getPlayer } from "@/lib/play";
@@ -9,6 +10,7 @@ export const metadata = { title: "Me" };
 
 /** Your character sheet: level, streak, and what the last 7 days looked like. */
 export default async function MePage() {
+  const admin = await isAdmin();
   const today = todayISO();
   const since = toDbDate(addDays(today, -6));
   const [p, finished7, habits7, focus7] = await Promise.all([
@@ -69,6 +71,11 @@ export default async function MePage() {
       </section>
 
       <section className="flex flex-col gap-2">
+        {admin && (
+          <Link href="/admin" className="rounded-btn border border-accent/40 px-4 py-3 hover:border-accent">
+            Admin · invite people →
+          </Link>
+        )}
         <Link href="/settings" className="rounded-btn border border-line px-4 py-3 hover:border-accent">
           Settings · view, spaces, work hours, notifications →
         </Link>

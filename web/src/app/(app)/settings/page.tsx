@@ -13,7 +13,8 @@ import { localNow } from "@/lib/dates";
 import { vapidPublicKey } from "@/lib/push";
 import { getSettings } from "@/lib/scope";
 import { telegramConfig } from "@/lib/telegram";
-import { isOwnerUser } from "@/lib/auth";
+import { isOwnerUser, requireUser } from "@/lib/auth";
+import { AccountSettings } from "@/components/account/account-settings";
 
 export const metadata = { title: "Settings" };
 
@@ -29,6 +30,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const ago = (d: Date | null) => (d ? `${localNow(undefined, d).date.slice(5)} ${String(Math.floor(localNow(undefined, d).minutes / 60)).padStart(2, "0")}:${String(localNow(undefined, d).minutes % 60).padStart(2, "0")}` : "never");
   const arcnirOn = await arcnirFor();
   const owner = await isOwnerUser();
+  const user = await requireUser();
   const gcalOn = await gcalFor();
   const [arc, arcUsers] = await Promise.all([arcnirState(), arcnirOn ? arcnirUsers().catch(() => []) : Promise.resolve([])]);
   const arcUser = arc.userId ?? arcUsers.find((u) => /^ridwan/i.test(u.name))?.id ?? null;
@@ -37,6 +39,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <div className="mx-auto mt-4 flex max-w-3xl flex-col gap-8">
       <h1 className="font-display text-4xl font-extrabold">Settings</h1>
+
+      <section id="account" className="rounded-card border border-line p-5">
+        <h2 className="mb-3 text-lg font-semibold">Account</h2>
+        <AccountSettings name={user.name} username={user.username} owner={owner} />
+      </section>
 
       <section className="rounded-card border border-line p-5">
         <h2 className="text-lg font-semibold">Home screen</h2>

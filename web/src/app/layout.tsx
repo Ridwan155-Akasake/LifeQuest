@@ -13,12 +13,14 @@ const mono = IBM_Plex_Mono({ subsets: ["latin"], variable: "--font-plex-mono", d
 const chakra = Chakra_Petch({ subsets: ["latin"], variable: "--font-chakra", display: "swap", weight: ["500", "700"], preload: false });
 const silkscreen = Silkscreen({ subsets: ["latin"], variable: "--font-silkscreen", display: "swap", weight: "400", preload: false });
 
+const APP = process.env.APP_NAME || "HQ";
+
 export const metadata: Metadata = {
-  title: { default: "HQ", template: "%s · HQ" },
-  description: "Ridwan's HQ — one thing at a time. An early version of LifeQuest.",
+  title: { default: APP, template: `%s · ${APP}` },
+  description: "One thing at a time — tasks, reminders and focus for wandering brains.",
   robots: { index: false, follow: false },
   icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "HQ", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: APP, statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = { themeColor: "#0b1020", width: "device-width", initialScale: 1, viewportFit: "cover" };

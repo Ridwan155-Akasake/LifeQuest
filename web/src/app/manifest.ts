@@ -1,10 +1,13 @@
 import type { MetadataRoute } from "next";
 
-/** Makes HQ installable ("Add to Home screen" / "Install app") with its own icon and window. */
+/** Makes the app installable ("Add to Home screen" / "Install app"). Name per server (APP_NAME). */
+export const dynamic = "force-dynamic";
+
 export default function manifest(): MetadataRoute.Manifest {
+  const name = process.env.APP_NAME || "HQ";
   return {
-    name: "HQ",
-    short_name: "HQ",
+    name,
+    short_name: name.length > 12 ? name.split(" ")[0]! : name,
     description: "Tasks, habits and reminders. An early version of LifeQuest.",
     start_url: "/",
     scope: "/",

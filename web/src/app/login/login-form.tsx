@@ -15,7 +15,7 @@ export function LoginForm() {
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="your username"
+          placeholder="blank if it’s the owner"
           className="h-10 rounded-btn border border-line-strong bg-base px-3 text-fg outline-none placeholder:text-fg-faint focus:border-accent"
         />
       </label>
