@@ -18,7 +18,7 @@ export function SpaceSwitcher({ active, spaces, resting, workStart }: { active: 
     });
   const chip = "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition";
   return (
-    <div className="flex min-w-0 flex-col gap-1">
+    <div data-tour="spaces" className="flex min-w-0 flex-col gap-1">
       <div className="no-scrollbar flex gap-1.5 overflow-x-auto" role="group" aria-label="Space">
         <button type="button" onClick={() => pick("all")} aria-pressed={current === "all"} className={cn(chip, current === "all" ? "border-fg bg-fg text-base-2" : "border-line-strong text-fg-muted hover:text-fg")}>
           All

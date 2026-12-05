@@ -12,7 +12,7 @@ function Flame() {
 export function PlayerBar({ p }: { p: Player }) {
   const pct = Math.round((p.intoLevel / p.levelSpan) * 100);
   return (
-    <div className="flex items-center gap-3 font-mono text-[11px] text-fg-muted" title={`${p.totalXp} XP total · ${p.toNext} XP to level ${p.level + 1}`}>
+    <div data-tour="player" className="flex items-center gap-3 font-mono text-[11px] text-fg-muted" title={`${p.totalXp} XP total · ${p.toNext} XP to level ${p.level + 1}`}>
       <span className="font-semibold text-fg">LV {p.level}</span>
       <div className="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="XP to next level">
         <div className="xp-fill h-full rounded-full" style={{ width: `${pct}%` }} />

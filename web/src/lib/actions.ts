@@ -21,6 +21,7 @@ import * as energy from "./energy";
 import * as trackers from "./trackers";
 import { defaultSpaceId, getScope, saveSettings, SPACE_COOKIE } from "./scope";
 import * as work from "./work";
+import { setSetting } from "./settings-store";
 
 /**
  * Server actions — the only write path. Every action: owner gate → Zod parse → service
@@ -498,4 +499,11 @@ export async function updateTrackerAction(trackerId: string, input: unknown) {
 
 export async function archiveTrackerAction(trackerId: string) {
   return run(() => trackers.archiveTracker(id.parse(trackerId)), ["/track"]);
+}
+
+/** Guided tour: remembered per account (shows once; Settings → Help resets it). */
+export async function setTourDoneAction(done: boolean) {
+  await requireUser();
+  await setSetting("tour", { done: z.boolean().parse(done), at: new Date().toISOString() });
+  return { ok: true } as Result;
 }

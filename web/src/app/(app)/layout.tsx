@@ -8,12 +8,13 @@ import { reviewDoneThisWeek } from "@/lib/review";
 import { getScope } from "@/lib/scope";
 import { listBoards } from "@/lib/work";
 import { appName } from "@/components/account/auth-card";
-import { Welcome } from "@/components/account/welcome";
 import { CaptureBar } from "@/components/capture/capture-bar";
 import { MiniWindowButton } from "@/components/mini/mini-view";
 import { PlayProvider } from "@/components/play/play-provider";
 import { SideNav, TabBar } from "@/components/shell/nav";
 import { SpaceSwitcher } from "@/components/shell/space-switcher";
+import { Tour } from "@/components/help/tour";
+import { getSetting } from "@/lib/settings-store";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await requireUser();
   const sunday = weekdayOf(todayISO()) === "sun";
-  const [boards, scope, player, reviewed] = await Promise.all([listBoards(), getScope(), getPlayer(), sunday ? reviewDoneThisWeek() : Promise.resolve(true)]);
+  const [boards, scope, player, reviewed, tour] = await Promise.all([listBoards(), getScope(), getPlayer(), sunday ? reviewDoneThisWeek() : Promise.resolve(true), getSetting<{ done?: boolean }>("tour")]);
   const spaces = scope.spaces.map(({ slug, name, color }) => ({ slug, name, color }));
   const resting = scope.resting.map(({ slug, name, color }) => ({ slug, name, color }));
 
@@ -51,7 +52,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <SpaceSwitcher active={scope.active} spaces={spaces} resting={resting} workStart={formatClock(scope.settings.workHours.start)} />
             </div>
             <CaptureBar spaces={spaces} activeSpace={scope.active} phrases={scope.settings.phrases} headsUpDefault={scope.settings.reminders.headsUpMin} />
-            <Welcome name={me.name} />
             {!reviewed && (
               <Link href="/review" className="flex items-center justify-between gap-3 rounded-card border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm">
                 <span>
@@ -65,6 +65,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </main>
         <TabBar />
       </div>
+      <Tour appName={appName()} done={!!tour?.done} />
     </PlayProvider>
   );
 }

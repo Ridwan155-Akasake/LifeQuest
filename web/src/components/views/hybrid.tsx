@@ -66,7 +66,7 @@ export function HybridView({ home }: { home: Home }) {
         {home.waiting && <WaitingCard waiting={home.waiting} />}
 
         {now ? (
-          <section aria-labelledby="now-title" className="flex flex-col">
+          <section data-tour="now" aria-labelledby="now-title" className="flex flex-col">
             <p className={cn("font-mono text-[11px] tracking-[0.2em]", now.tone === "stop" ? "text-stop" : now.tone === "warn" ? "text-accent" : "text-fg-faint")}>
               NOW · {now.reason.toUpperCase()}
             </p>
@@ -99,13 +99,14 @@ export function HybridView({ home }: { home: Home }) {
 
             <button
               type="button"
+              data-tour="start"
               onClick={() => play.start({ id: now.id, title: now.title, kind: now.kind, estimateMin: now.estimateMin, steps: now.steps })}
               className="start-orb animate-pulse-ring mx-auto mt-10 grid h-36 w-36 place-items-center rounded-full font-display text-2xl font-extrabold transition active:scale-95 md:mx-0"
             >
               START
             </button>
 
-            <div className="mt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-fg-muted md:justify-start">
+            <div data-tour="now-actions" className="mt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-fg-muted md:justify-start">
               <button type="button" onClick={() => skip(now)} className="underline underline-offset-4 hover:text-fg">
                 Not now
               </button>

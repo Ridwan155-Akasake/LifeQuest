@@ -25,7 +25,7 @@ export function EnergyPicker({ energy }: { energy: string | null }) {
     start(async () => void (await setEnergyAction(next)));
   };
   return (
-    <div className="flex flex-wrap items-center gap-2" aria-busy={pending}>
+    <div data-tour="energy" className="flex flex-wrap items-center gap-2" aria-busy={pending}>
       <span className="font-mono text-[11px] uppercase tracking-wider text-fg-muted">Energy right now</span>
       {LEVELS.map((l) => (
         <button

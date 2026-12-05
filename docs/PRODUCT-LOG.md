@@ -31,6 +31,7 @@ Status legend: ✅ shipped · 🧪 built, not yet used for real · ⬜ planned �
 | 2026-12-05 | **Accounts + outcomes + trackers** (deployed) | Multi-user foundation for the beta (every row owned, invite links, admin, export), "How did it go?" outcomes with abandon-reason and next steps, quest editing, the Track page (mood check-ins, water/meals/meds, custom + private trackers with reminders) | Beta prep + the user's list items 2–4 |
 | 2026-12-05 | **Beta live: lifequest.arcnir.com** | Second copy on the same home server with its own database, secrets, backups and Cloudflare tunnel; invite-only accounts | Friends & family can start using it (Rakib first) |
 | 2026-12-05 | **Watch bridge** (Android 1.3, APK published) | Fitbit Versa 4 support without an SDK: a **Today card** on the watch (reply done / done 2 / skip / snooze), a **media remote** for whatever plays on the phone (⏯ next back ±30 louder, "play spotify"), replies on HQ alarms; ⌚ Watch setup screen | The Versa 4 can't run apps and drops notification buttons — but it keeps **replies**, so replies became commands |
+| 2026-12-05 | **Guided tour + Help manual** | First-run spotlight tour (per account, redo from Settings → Help) + a full plain-language manual at /help | A friend testing the beta couldn't tell what was what |
 
 ## Decisions that shaped it
 
@@ -101,6 +102,16 @@ User's list (in their order), with the design:
 | 2 | **Abandoned / not doing** for quests and tasks, **with a short reason**; **quest editing** | Outcome "abandoned" closes it with a required reason (shown on the item, in the Feed and the weekly review as "let go of"). Quests get an edit mode: title, description, campaign, priority; steps can be renamed, deleted, reordered. Also "Not doing it" right on the Now screen | 🧪 16/16 tests |
 | 3 | **Outcomes:** complete · failed · alternative result · add next step · abandoned / no longer needed | One "how did it end?" control on tasks *and* quests. Done = full XP; **done differently** = full XP + what happened; **didn't work out** = small XP for trying + note; **abandoned** = 0 XP, reason required. Any outcome can add a **next step** (same quest/space). Reopen undoes it (XP reversed) | 🧪 |
 | 4 | **Mood & energy log** (every change) + more metrics: mood, anger, sadness, anxiety, low mood, irritability, productivity… **Food & water** logger with reminders; **pee / poop**; a private personal tracker; **custom loggers** for others; **med reminders** | A general *Trackers* feature: scale (1–5 faces), count (+1), amount (with unit + daily target) and yes/no types, optional reminders (every N min in a window, or at set times; meds repeat until logged). Presets: a quick **Check-in** (all mood metrics in one sheet), Water, Meals, Pee, Poop, Meds. The energy picker logs to Energy each time it changes. The personal private tracker is a preset only on the owner's account; anyone can make their own private custom trackers. Private trackers never show in the Feed, widgets or anywhere shared | 🧪 18/18 tests + browser |
+
+## Round — "Guided tour + manual" (requested + built 2026-12-05)
+
+Trigger: the first beta tester (a friend) was confused — what is what, where things are, how to use it.
+
+| Piece | What | Status |
+|---|---|---|
+| **Guided tour** | Starts by itself the first time anyone (owner or new invitee) opens the home screen. Dims the page and spotlights one thing at a time: add box, Details, 🎤, Personal/Work, level/XP, energy, the Now card, START, Not now / Not doing it, then each menu item. Phone layout skips sidebar-only items (14 steps vs 18). Skip anytime (Esc); keyboard ← → Enter. Remembered per account | 🧪 browser, desktop + phone size |
+| **Help & manual** (`/help`) | Plain-language manual for the current version: Now screen, adding tasks + typing shortcuts table, finishing (outcomes), focus timer, XP/levels/bosses, Plan/Quests, Personal & Work, reminders, Track, Routines, Clipboard, Feed + weekly review, phone app, account & privacy, troubleshooting. Public (works signed out) | 🧪 |
+| **Redo it later** | Settings → Help → "Take the guided tour again"; also in the Help page, Me page and a "Help & tour" sidebar item | 🧪 |
 
 ## Future plans
 

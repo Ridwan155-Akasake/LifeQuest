@@ -15,6 +15,7 @@ import { getSettings } from "@/lib/scope";
 import { telegramConfig } from "@/lib/telegram";
 import { isOwnerUser, requireUser } from "@/lib/auth";
 import { AccountSettings } from "@/components/account/account-settings";
+import { RestartTour } from "@/components/help/tour";
 
 export const metadata = { title: "Settings" };
 
@@ -39,6 +40,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <div className="mx-auto mt-4 flex max-w-3xl flex-col gap-8">
       <h1 className="font-display text-4xl font-extrabold">Settings</h1>
+
+      <section id="help" className="rounded-card border border-line p-5">
+        <h2 className="text-lg font-semibold">Help</h2>
+        <p className="mt-1 mb-3 text-sm text-fg-muted">New here, or forgot where something is?</p>
+        <div className="flex flex-wrap gap-2">
+          <RestartTour className="rounded-btn bg-accent px-4 py-2 text-sm font-semibold text-ink" />
+          <a href="/help" className="rounded-btn border border-line-strong px-4 py-2 text-sm hover:border-accent">
+            📖 Open the manual
+          </a>
+        </div>
+      </section>
 
       <section id="account" className="rounded-card border border-line p-5">
         <h2 className="mb-3 text-lg font-semibold">Account</h2>

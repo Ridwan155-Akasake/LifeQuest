@@ -106,6 +106,7 @@ export function CaptureBar({ spaces, activeSpace, phrases = [], headsUpDefault =
 
   return (
     <form
+      data-tour="capture"
       className="mb-2"
       onSubmit={(e) => {
         e.preventDefault();
@@ -155,7 +156,7 @@ export function CaptureBar({ spaces, activeSpace, phrases = [], headsUpDefault =
           className="h-11 min-w-0 flex-1 bg-transparent text-fg transition-all duration-200 outline-none placeholder:text-fg-faint focus:h-12 focus:text-lg md:focus:text-xl"
         />
         {canTalk && (
-          <button type="button" onClick={talk} aria-pressed={listening} aria-label={listening ? "Stop dictating" : "Dictate a task"} title="Dictate" className={cn(iconBtn, listening && "animate-pulse bg-stop/15 text-stop")}>
+          <button type="button" data-tour="capture-mic" onClick={talk} aria-pressed={listening} aria-label={listening ? "Stop dictating" : "Dictate a task"} title="Dictate" className={cn(iconBtn, listening && "animate-pulse bg-stop/15 text-stop")}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
               <rect x="9" y="3" width="6" height="11" rx="3" />
               <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
@@ -182,7 +183,7 @@ export function CaptureBar({ spaces, activeSpace, phrases = [], headsUpDefault =
             if (f) sendPhoto(f);
           }}
         />
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="capture-details" title="More details" className={cn(iconBtn, "w-auto gap-1 px-2 text-xs font-semibold", open && "bg-surface text-accent")}>
+        <button type="button" data-tour="capture-details" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="capture-details" title="More details" className={cn(iconBtn, "w-auto gap-1 px-2 text-xs font-semibold", open && "bg-surface text-accent")}>
           <span className="hidden sm:inline">Details</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden className={cn("transition", open && "rotate-180")}>
             <path d="m6 9 6 6 6-6" />
