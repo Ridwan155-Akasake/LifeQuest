@@ -13,6 +13,7 @@ import { getTask } from "@/lib/work";
 import { Attachments } from "./attachments";
 import { AddSteps, TaskDetails } from "./task-details";
 import { TaskEdit } from "./task-edit";
+import { requireUser } from "@/lib/auth";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const t = await getTask((await params).id);
@@ -20,6 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 export default async function TaskPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireUser(); // redirect before any data is read
   const { id } = await params;
   const [t, spaces, settings, areas] = await Promise.all([getTask(id), listSpaces(), getSettings(), db.area.findMany({ where: { archivedAt: null }, orderBy: [{ order: "asc" }, { name: "asc" }], select: { id: true, name: true } })]);
   if (!t) notFound();

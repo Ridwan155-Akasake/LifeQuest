@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { TaskBoard } from "@/components/board/task-board";
 import { todayISO } from "@/lib/dates";
 import { getBoard } from "@/lib/work";
+import { requireUser } from "@/lib/auth";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -10,6 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function BoardPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; area?: string }> }) {
+  await requireUser(); // redirect before any data is read
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const board = await getBoard(slug, { q: sp.q, areaId: sp.area });
   if (!board) notFound();

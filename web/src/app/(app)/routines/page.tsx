@@ -1,10 +1,12 @@
 import { Routines } from "@/components/routines/routines";
 import { listRoutines } from "@/lib/routines";
+import { requireUser } from "@/lib/auth";
 
 export const metadata = { title: "Routines" };
 
 /** Reusable tick lists — same steps every time, fresh every day. */
 export default async function RoutinesPage() {
+  await requireUser(); // redirect before any data is read
   const routines = await listRoutines();
   return (
     <div className="mx-auto mt-4 max-w-3xl">

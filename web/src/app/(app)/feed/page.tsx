@@ -5,6 +5,7 @@ import { addDays, todayISO } from "@/lib/dates";
 import { cn } from "@/lib/cn";
 import { getFeed, type FeedEntry, type FeedGroup } from "@/lib/play";
 import { getScope, inScope } from "@/lib/scope";
+import { requireUser } from "@/lib/auth";
 
 export const metadata = { title: "Feed" };
 
@@ -37,6 +38,7 @@ const CHANNEL: Record<string, string> = { push: "phone", telegram: "Telegram", "
  * reminders and nudges (and where they reached you), check-ins, digests, Telegram.
  */
 export default async function FeedPage({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
+  await requireUser(); // redirect before any data is read
   const { f } = await searchParams;
   const filter = FILTERS.some((x) => x.key === f) ? (f as FeedGroup | "all") : "all";
   const scope = await getScope();

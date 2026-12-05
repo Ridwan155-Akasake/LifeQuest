@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { logoutAction } from "@/app/login/actions";
-import { isAdmin } from "@/lib/auth";
+import { isAdmin, requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { addDays, todayISO, toDbDate } from "@/lib/dates";
 import { getPlayer } from "@/lib/play";
@@ -10,6 +10,7 @@ export const metadata = { title: "Me" };
 
 /** Your character sheet: level, streak, and what the last 7 days looked like. */
 export default async function MePage() {
+  await requireUser(); // redirect before any data is read
   const admin = await isAdmin();
   const today = todayISO();
   const since = toDbDate(addDays(today, -6));

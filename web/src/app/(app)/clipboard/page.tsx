@@ -1,10 +1,12 @@
 import { Clipboard } from "@/components/clipboard/clipboard";
 import { listClips } from "@/lib/clips";
+import { requireUser } from "@/lib/auth";
 
 export const metadata = { title: "Clipboard" };
 
 /** Shared clipboard: paste on one device, copy on the other. */
 export default async function ClipboardPage() {
+  await requireUser(); // redirect before any data is read
   const clips = await listClips();
   return (
     <div className="mx-auto mt-4 max-w-3xl">

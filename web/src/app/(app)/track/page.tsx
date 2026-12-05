@@ -1,10 +1,12 @@
 import { TrackView } from "@/components/track/track-view";
 import { availablePresets, getTrackPage } from "@/lib/trackers";
+import { requireUser } from "@/lib/auth";
 
 export const metadata = { title: "Track" };
 
 /** Mood check-ins, water, meals, meds, and your own counters — tap to log, see the last two weeks. */
 export default async function TrackPage() {
+  await requireUser(); // redirect before any data is read
   const [data, presets] = await Promise.all([getTrackPage(), availablePresets()]);
   return (
     <div className="mx-auto mt-4 max-w-4xl">

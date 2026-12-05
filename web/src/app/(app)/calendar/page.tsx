@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { CLOSED } from "@/lib/domain";
 import { eventsBetween, gcalFor } from "@/lib/gcal";
 import { getScope, inScope } from "@/lib/scope";
+import { requireUser } from "@/lib/auth";
 
 export const metadata = { title: "Calendar" };
 
@@ -19,6 +20,7 @@ type Item = { key: string; time: string | null; end?: string; title: string; kin
 
 /** Next two weeks: Google events and HQ tasks together, day by day. */
 export default async function CalendarPage() {
+  await requireUser(); // redirect before any data is read
   const today = todayISO();
   const scope = inScope(await getScope());
   const from = zonedToUtc(today, "00:00");

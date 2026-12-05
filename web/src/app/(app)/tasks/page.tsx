@@ -6,11 +6,13 @@ import { arcnirFor } from "@/lib/arcnir";
 import { addDays } from "@/lib/dates";
 import { getScope, inScope } from "@/lib/scope";
 import { getAllOpen, type TodayItem } from "@/lib/work";
+import { requireUser } from "@/lib/auth";
 
 export const metadata = { title: "Plan" };
 
 /** Everything open, grouped by when — so a task due in 3 weeks is never out of sight. */
 export default async function AllTasksPage() {
+  await requireUser(); // redirect before any data is read
   const { today, items } = await getAllOpen(inScope(await getScope()));
   const week = addDays(today, 7);
   const month = addDays(today, 30);
