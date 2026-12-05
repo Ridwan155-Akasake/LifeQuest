@@ -29,6 +29,7 @@ Status legend: ✅ shipped · 🧪 built, not yet used for real · ⬜ planned �
 | 2026-11-30 | **First real-phone use** | Widgets on the home screen, app installed | Feedback below became the next round |
 | 2026-11-30 | **Widgets & voice** (Android 1.2, deployed same day) | **Search-bar Quick add** (tap → floating box, keyboard up, app never opens), **Clipboard** widget (bar + latest clips, tap to copy), **Feed** widget, **Today tabs** All · Personal · Work, real widget previews, **listening orb** that follows your voice (app + browser), fields grow while typing; in-app mic fixed | First round where the user directed the design after living with v1.1 |
 | 2026-12-05 | **Accounts + outcomes + trackers** (deployed) | Multi-user foundation for the beta (every row owned, invite links, admin, export), "How did it go?" outcomes with abandon-reason and next steps, quest editing, the Track page (mood check-ins, water/meals/meds, custom + private trackers with reminders) | Beta prep + the user's list items 2–4 |
+| 2026-12-05 | **Beta live: lifequest.arcnir.com** | Second copy on the same home server with its own database, secrets, backups and Cloudflare tunnel; invite-only accounts | Friends & family can start using it (Rakib first) |
 | 2026-12-05 | **Watch bridge** (Android 1.3, APK published) | Fitbit Versa 4 support without an SDK: a **Today card** on the watch (reply done / done 2 / skip / snooze), a **media remote** for whatever plays on the phone (⏯ next back ±30 louder, "play spotify"), replies on HQ alarms; ⌚ Watch setup screen | The Versa 4 can't run apps and drops notification buttons — but it keeps **replies**, so replies became commands |
 
 ## Decisions that shaped it
@@ -87,7 +88,7 @@ User: *"Make the app available to others, but the database still needs to be my 
 |---|---|---|
 | B1 | Accounts in the code: every row has an owner, every query limited to the signed-in person, cross-user leak tests | 🧪 30/30 isolation tests |
 | B2 | Admin page + invite links, /join (pick own password), change password, data export, privacy note | 🧪 browser + 15/15 account tests |
-| B3 | Beta copy on the server + Cloudflare tunnel for lifequest.arcnir.com + beta Android app | 🔧 setup script + guide ready (deploy/beta.md); waiting on tunnel |
+| B3 | Beta copy on the server + Cloudflare tunnel for lifequest.arcnir.com + beta Android app | ✅ beta live 2026-12-05 (web); beta Android app ⬜ |
 | B4 | Invite Rakib, collect feedback | ⬜ |
 
 ## Round — "Outcomes, trackers, ARCNIR write-back" (requested 2026-12-05)
