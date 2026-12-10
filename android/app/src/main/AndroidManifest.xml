@@ -14,9 +14,6 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Voice capture with the live listening orb (asked the first time you tap 🎤). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Watch bridge: lets a watch reply ("play spotify", "open") open apps in the background.
-         HQ never draws over other apps; Android just ties this exemption to that permission. -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Which apps exist (to pick apps to lock during focus), speech + camera apps. -->
     <queries>
@@ -54,16 +51,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
-
-        <!-- ⌚ Fitbit bridge: setup screen + reply receiver (see Watch.kt). Media → WristLink app. -->
-        <activity
-            android:name=".WatchActivity"
-            android:exported="true"
-            android:label="Watch"
-            android:taskAffinity=".watch" />
-        <receiver android:name=".WatchReplyReceiver" android:exported="false" />
 
         <activity
             android:name=".AlarmActivity"

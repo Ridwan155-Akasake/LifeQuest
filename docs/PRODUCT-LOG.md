@@ -114,6 +114,20 @@ Trigger: the first beta tester (a friend) was confused — what is what, where t
 | **Help & manual** (`/help`) | Plain-language manual for the current version: Now screen, adding tasks + typing shortcuts table, finishing (outcomes), focus timer, XP/levels/bosses, Plan/Quests, Personal & Work, reminders, Track, Routines, Clipboard, Feed + weekly review, phone app, account & privacy, troubleshooting. Public (works signed out) | 🧪 |
 | **Redo it later** | Settings → Help → "Take the guided tour again"; also in the Help page, Me page and a "Help & tour" sidebar item | 🧪 |
 
+## Round — "Small fixes + screen time" (requested 2026-12-09)
+
+User's list, worked in parts (budget: stop at 40% of the 5-hour meter):
+
+| # | Request | Status |
+|---|---|---|
+| 1 | **Tomorrow** section in Plan, between Today and Next 7 days | 🧪 browser |
+| 2 | **Edit daily habits** (rename, which days, space, delete) | 🧪 new Habits page + editor on a habit's page + "edit" on the home habit strip |
+| 3 | **Customizable bottom bar** (phone): pick up to 4 pages + order, Me always last | 🧪 Settings → Bottom bar |
+| 4 | **Bug:** after the last snooze, Start/Done didn't stop the alarm | 🛠 fixed (Android 1.5 + server): phone now silences alarms answered anywhere; not yet tested on a phone |
+| 5 | **Remove the smart-watch stuff** from HQ | 🛠 Android 1.5 (builds; emulator not re-run) |
+| 6 | **Screen time** judged against other apps | ⬜ next part — needs Android usage-access permission + new table + Track card |
+| 7 | **HQ → ARCNIR write-back** (send/update tasks) | ⬜ not built — still needs your decision on scope + access |
+
 ## Future plans
 
 ### Next up (decided, not built yet)

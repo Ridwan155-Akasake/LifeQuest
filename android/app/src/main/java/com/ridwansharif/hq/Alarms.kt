@@ -77,6 +77,8 @@ object Alarms {
     /** Answered (Done / Start / Snooze): stop ringing, no more repeats. */
     fun answered(c: Context, taskId: String) {
         cancel(c, taskId, nag = true)
+        val prefs = Hq.prefs(c)
+        prefs.edit().putStringSet("ringing", prefs.getStringSet("ringing", emptySet()).orEmpty() - taskId).apply()
         c.getSystemService(NotificationManager::class.java).cancel(taskId.hashCode())
         AlarmActivity.stopIfShowing(taskId)
     }
@@ -98,6 +100,12 @@ object Alarms {
         }
         // Reminders that were moved off, finished or deleted in HQ: drop their alarm.
         (prefs.getStringSet("scheduled", emptySet()).orEmpty() - now).forEach { cancel(c, it, nag = false) }
+        // Alarms this phone keeps re-ringing that were answered elsewhere (done/started in the app,
+        // on the web, by Telegram): silence them. Older servers don't send "nagging" → skip.
+        j.optJSONArray("nagging")?.let { arr2 ->
+            val waiting = (0 until arr2.length()).map { arr2.getString(it) }.toSet()
+            (prefs.getStringSet("ringing", emptySet()).orEmpty() - waiting - now).forEach { answered(c, it) }
+        }
         prefs.edit().putStringSet("scheduled", now).putLong("syncedAt", System.currentTimeMillis()).apply()
         return true
     }
@@ -135,8 +143,6 @@ object Alarms {
             .addAction(act("done", "✓ Done"))
             .addAction(act("start", "▶ Start"))
             .addAction(act("snooze", "Snooze"))
-            // Fitbit drops the buttons above but keeps Reply: answer "done" / "snooze" / "start" from the watch.
-            .addAction(Watch.reply(c, "alarm:$taskId", arrayOf("done", "snooze", "start"), title))
             .build()
         c.getSystemService(NotificationManager::class.java).notify(taskId.hashCode(), n)
 
@@ -144,6 +150,7 @@ object Alarms {
         if (taskId != "test-alarm" && prefs.getBoolean("nag", true) && nag < MAX_NAGS) {
             val every = prefs.getInt("everyMin", 5).coerceIn(2, 60)
             schedule(c, taskId, title, body, System.currentTimeMillis() + every * 60_000L, nag + 1)
+            prefs.edit().putStringSet("ringing", prefs.getStringSet("ringing", emptySet()).orEmpty() + taskId).apply()
         }
     }
 

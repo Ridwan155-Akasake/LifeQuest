@@ -328,8 +328,6 @@ class Bridge(private val a: MainActivity) {
 
     @JavascriptInterface fun syncNow() = SyncWorker.now(c)
 
-    /** ⌚ Fitbit bridge setup screen (Watch.kt). */
-    @JavascriptInterface fun openWatch() = a.startActivity(Intent(c, WatchActivity::class.java))
 
     @JavascriptInterface fun dictate() = a.runOnUiThread { a.startDictation() }
 

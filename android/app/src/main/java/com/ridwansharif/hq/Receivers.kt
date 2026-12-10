@@ -31,9 +31,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         SyncWorker.schedule(c)
         SyncWorker.now(c)
-        Watch.scheduleMorning(c)
-        // 1.3 had a media remote card; media moved to WristLink — clear the leftover card.
-        c.getSystemService(android.app.NotificationManager::class.java).cancel(Watch.OLD_MEDIA_ID)
+        clearOldWatch(c)
     }
 }
 
@@ -77,4 +75,12 @@ object Answer {
     fun open(c: Context, path: String) {
         c.startActivity(Intent(c, MainActivity::class.java).putExtra("path", path).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
     }
+}
+
+/** 1.3–1.4 had a Fitbit watch bridge (Today card 7101, media card 7102, channel watch_v1); removed in 1.5. */
+fun clearOldWatch(c: Context) {
+    val nm = c.getSystemService(android.app.NotificationManager::class.java)
+    nm.cancel(7101)
+    nm.cancel(7102)
+    nm.deleteNotificationChannel("watch_v1")
 }

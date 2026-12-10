@@ -14,13 +14,16 @@ export const metadata = { title: "Plan" };
 export default async function AllTasksPage() {
   await requireUser(); // redirect before any data is read
   const { today, items } = await getAllOpen(inScope(await getScope()));
+  const tomorrow = addDays(today, 1);
   const week = addDays(today, 7);
   const month = addDays(today, 30);
 
   const groups: [string, TodayItem[]][] = [
     ["Overdue", items.filter((t) => t.dueOn && t.dueOn < today)],
     ["Today", items.filter((t) => t.dueOn === today)],
-    ["Next 7 days", items.filter((t) => t.dueOn && t.dueOn > today && t.dueOn <= week)],
+    // Planning the next day: anything added with "tomorrow" lands here, apart from the week.
+    ["Tomorrow", items.filter((t) => t.dueOn === tomorrow)],
+    ["Next 7 days", items.filter((t) => t.dueOn && t.dueOn > tomorrow && t.dueOn <= week)],
     ["Next 30 days", items.filter((t) => t.dueOn && t.dueOn > week && t.dueOn <= month)],
     ["Later", items.filter((t) => t.dueOn && t.dueOn > month)],
     ["No date", items.filter((t) => !t.dueOn)],

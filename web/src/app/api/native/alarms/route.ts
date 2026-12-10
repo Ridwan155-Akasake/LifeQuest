@@ -7,6 +7,8 @@ import { getSettings } from "@/lib/scope";
 /**
  * GET /api/native/alarms — for the Android app: reminders in the next 48 h that haven't
  * fired yet. The app turns each into an exact alarm that rings over the lock screen.
+ * `nagging`: reminders still waiting for an answer. The phone keeps re-ringing only these; any
+ * other alarm it is repeating was answered elsewhere (in the app, the web, Telegram) → silenced.
  */
 export const dynamic = "force-dynamic";
 
@@ -20,7 +22,9 @@ export async function GET() {
     take: 100,
     select: { id: true, title: true, remindAt: true, dueTime: true, space: { select: { name: true } }, parent: { select: { title: true } } },
   });
+  const nagging = await db.task.findMany({ where: { archivedAt: null, status: { notIn: [...CLOSED] }, nagNextAt: { not: null } }, select: { id: true }, take: 200 });
   return Response.json({
+    nagging: nagging.map((t) => t.id),
     nag: s.reminders.nag,
     everyMin: s.reminders.everyMin,
     alarms: rows.map((t) => ({

@@ -1,6 +1,7 @@
 package com.ridwansharif.hq
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -59,6 +60,19 @@ class AlarmActivity : Activity() {
         handler.postDelayed({ stopRinging() }, 90_000)
     }
 
+    /** singleInstance: a newer alarm arrives while this screen is up → show that one instead. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val id = intent.getStringExtra(Alarms.EXTRA_TASK) ?: return
+        setIntent(intent)
+        taskId = id
+        stopRinging()
+        handler.removeCallbacksAndMessages(null)
+        setContentView(build(intent.getStringExtra(Alarms.EXTRA_TITLE) ?: "HQ", intent.getStringExtra(Alarms.EXTRA_BODY) ?: "", intent.getIntExtra(Alarms.EXTRA_NAG, 0)))
+        startRinging()
+        handler.postDelayed({ stopRinging() }, 90_000)
+    }
+
     private fun build(title: String, body: String, nag: Int): View {
         val dp = resources.displayMetrics.density
         fun px(v: Int) = (v * dp).toInt()
@@ -105,7 +119,13 @@ class AlarmActivity : Activity() {
         status.text = "…"
         Answer.run(applicationContext, taskId, title, action) { msg ->
             status.text = msg
-            if (action == "snooze" && msg.startsWith("No snoozes")) startRinging() else handler.postDelayed({ finishQuietly() }, 900)
+            if (action == "snooze" && msg.startsWith("No snoozes")) {
+                startRinging()
+                handler.postDelayed({ stopRinging() }, 90_000) // the repeat alarm rings again later
+            } else if (msg.startsWith("Offline") || msg.startsWith("HQ said") || msg.startsWith("Open HQ")) {
+                // Couldn't reach HQ: stop the noise anyway; the repeat alarm tries again later.
+                handler.postDelayed({ finishQuietly() }, 2500)
+            } else handler.postDelayed({ finishQuietly() }, 900)
         }
         if (action == "start") finishQuietly()
     }

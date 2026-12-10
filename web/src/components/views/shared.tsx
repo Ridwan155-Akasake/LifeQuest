@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 
 import { addStepsAction, setHabitCheckedAction, setStepDoneAction } from "@/lib/actions";
 import { cn } from "@/lib/cn";
@@ -150,7 +151,13 @@ export function HabitStrip({ habits, tone = "base" }: { habits: Home["habits"]; 
   return (
     <section>
       <h2 className={cn("mb-2 flex items-baseline justify-between", q ? "font-pixel text-xs text-q-lilac" : "font-display text-lg font-bold")}>
-        Habits <span className="font-mono text-[11px] font-normal text-fg-faint">{done.size}/{due.length} today</span>
+        <span>
+          Habits{" "}
+          <Link href="/habits" className="ml-1 font-mono text-[11px] font-normal text-fg-faint underline-offset-2 hover:text-fg hover:underline">
+            edit
+          </Link>
+        </span>
+        <span className="font-mono text-[11px] font-normal text-fg-faint">{done.size}/{due.length} today</span>
       </h2>
       <ul className="flex flex-wrap gap-2">
         {due.map((h) => {

@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { archiveSpaceAction, createSpaceAction, saveSettingsAction, updateSpaceAction } from "@/lib/actions";
 import { cn } from "@/lib/cn";
 import { SPACE_COLORS, VIEW_LABEL, VIEWS, type Settings, type View } from "@/lib/domain";
+import { MAX_TABS, TAB_CATALOG, TAB_KEYS, type TabKey } from "@/lib/tabs";
 
 /** Settings → View: pick the home screen style. Saves on tap. */
 export function ViewPicker({ current }: { current: View }) {
@@ -184,6 +185,71 @@ export function WorkHoursEditor({ settings }: { settings: Settings }) {
         Play a sound when I finish something or a focus timer ends
       </label>
       {msg && <p className={cn("font-mono text-[11px]", msg === "Saved" ? "text-live" : "text-stop")}>{msg}</p>}
+    </div>
+  );
+}
+
+/** Settings → Bottom bar: which pages sit in the phone's tab bar, in order. Me is always last. */
+export function TabsPicker({ current }: { current: TabKey[] }) {
+  const [tabs, setTabs] = useState<TabKey[]>(current);
+  const [msg, setMsg] = useState("");
+  const [pending, start] = useTransition();
+  const save = (next: TabKey[]) => {
+    setTabs(next);
+    start(async () => {
+      const r = await saveSettingsAction({ tabs: next });
+      setMsg(r.ok ? "Saved — look at the bottom of your phone screen." : r.error);
+    });
+  };
+  const toggle = (k: TabKey) => {
+    if (tabs.includes(k)) {
+      if (tabs.length === 1) return setMsg("Keep at least one besides Me.");
+      save(tabs.filter((x) => x !== k));
+    } else {
+      if (tabs.length >= MAX_TABS) return setMsg(`Up to ${MAX_TABS} (plus Me). Remove one first.`);
+      save([...tabs, k]);
+    }
+  };
+  const move = (i: number, d: -1 | 1) => {
+    const j = i + d;
+    if (j < 0 || j >= tabs.length) return;
+    const next = [...tabs];
+    [next[i], next[j]] = [next[j]!, next[i]!];
+    save(next);
+  };
+  return (
+    <div className="flex flex-col gap-4" aria-busy={pending}>
+      <ol className="flex flex-wrap items-center gap-2" aria-label="Bottom bar, in order">
+        {tabs.map((k, i) => (
+          <li key={k} className="flex items-center gap-1 rounded-full border border-accent/60 bg-accent/10 py-1 pr-1 pl-3 text-sm">
+            {TAB_CATALOG[k].label}
+            <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${TAB_CATALOG[k].label} left`} className="px-1 text-fg-muted hover:text-fg disabled:opacity-30">
+              ‹
+            </button>
+            <button type="button" onClick={() => move(i, 1)} disabled={i === tabs.length - 1} aria-label={`Move ${TAB_CATALOG[k].label} right`} className="px-1 text-fg-muted hover:text-fg disabled:opacity-30">
+              ›
+            </button>
+          </li>
+        ))}
+        <li className="rounded-full border border-line px-3 py-1 text-sm text-fg-faint" title="Always there, so Settings stays reachable">
+          Me 🔒
+        </li>
+      </ol>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Pages to show">
+        {TAB_KEYS.map((k) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={tabs.includes(k)}
+            onClick={() => toggle(k)}
+            className={cn("rounded-btn border px-3 py-1.5 text-sm", tabs.includes(k) ? "border-accent text-fg" : "border-line-strong text-fg-muted hover:border-accent")}
+          >
+            {tabs.includes(k) ? "✓ " : "+ "}
+            {TAB_CATALOG[k].label}
+          </button>
+        ))}
+      </div>
+      {msg && <p className="font-mono text-[11px] text-live">{msg}</p>}
     </div>
   );
 }

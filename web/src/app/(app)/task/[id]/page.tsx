@@ -13,6 +13,7 @@ import { getTask } from "@/lib/work";
 import { Attachments } from "./attachments";
 import { AddSteps, TaskDetails } from "./task-details";
 import { TaskEdit } from "./task-edit";
+import { HabitEdit } from "@/components/habits/habit-edit";
 import { requireUser } from "@/lib/auth";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -76,6 +77,11 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
             {t.why && <p className="text-sm text-fg-muted">💡 {t.why}</p>}
             {t.needs && <p className="text-sm text-fg-muted">🎒 {t.needs}</p>}
             {t.reward && <p className="text-sm text-fg-muted">🍬 After: {t.reward}</p>}
+          </div>
+        )}
+        {t.kind === "habit" && (
+          <div className="mt-5">
+            <HabitEdit habit={{ id: t.id, title: t.title, recurrence: t.recurrence, spaceId: t.spaceId }} spaces={spaces} afterDelete="/habits" />
           </div>
         )}
         {t.kind !== "habit" && <TaskEdit id={t.id} dueOn={t.dueOn ? fromDbDate(t.dueOn) : null} dueTime={t.dueTime} recurrence={t.recurrence} priority={t.priority} backHref={back.href} spaceId={t.spaceId} estimateMin={t.estimateMin} spaces={spaces} areaId={t.areaId} areas={areas} />}

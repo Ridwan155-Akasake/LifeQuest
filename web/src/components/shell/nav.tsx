@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/cn";
+import { DEFAULT_TABS, TAB_CATALOG, type TabKey } from "@/lib/tabs";
 
+/** Sidebar's first items (the phone bar is customizable, the sidebar isn't). */
 const TABS = [
   { href: "/", label: "Now", icon: "M12 3v4m0 10v4M3 12h4m10 0h4M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8z" },
   { href: "/tasks", label: "Plan", icon: "M4 6h16M4 12h10M4 18h7" },
@@ -32,17 +34,18 @@ function Icon({ d }: { d: string }) {
   );
 }
 
-/** Phone: tab bar fixed to the bottom, thumb-reachable. */
-export function TabBar() {
+/** Phone: tab bar fixed to the bottom, thumb-reachable. Which tabs = Settings → Bottom bar; Me is always last. */
+export function TabBar({ tabs = DEFAULT_TABS }: { tabs?: TabKey[] }) {
   const path = usePathname();
+  const list = [...tabs.filter((k) => k in TAB_CATALOG).map((k) => TAB_CATALOG[k]), TAB_CATALOG.me];
   return (
     <nav aria-label="Main" className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-base-2/95 px-2 pt-2 backdrop-blur md:hidden">
       <ul className="mx-auto flex max-w-md justify-around">
-        {TABS.map((t) => {
+        {list.map((t) => {
           const on = isActive(path, t.href);
           return (
             <li key={t.href}>
-              <Link href={t.href} data-tour={TOUR[t.href]} aria-current={on ? "page" : undefined} className={cn("flex flex-col items-center gap-0.5 rounded-btn px-4 py-1 text-[11px] font-medium", on ? "text-accent" : "text-fg-faint")}>
+              <Link href={t.href} data-tour={TOUR[t.href]} aria-current={on ? "page" : undefined} className={cn("flex flex-col items-center gap-0.5 rounded-btn py-1 text-[11px] font-medium", list.length > 4 ? "px-2" : "px-4", on ? "text-accent" : "text-fg-faint")}>
                 <Icon d={t.icon} />
                 {t.label}
               </Link>

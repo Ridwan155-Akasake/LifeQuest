@@ -1,5 +1,6 @@
 import { PushSettings } from "@/components/notifications/push-settings";
-import { SpacesEditor, ViewPicker, WorkHoursEditor } from "@/components/settings/app-settings";
+import { SpacesEditor, TabsPicker, ViewPicker, WorkHoursEditor } from "@/components/settings/app-settings";
+import { MAX_TABS } from "@/lib/tabs";
 import { PhrasesEditor, RewardsEditor, Toggle } from "@/components/settings/adhd-settings";
 import { AndroidApp } from "@/components/settings/android-app";
 import { ArcnirSettings } from "@/components/settings/arcnir";
@@ -69,6 +70,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h2 className="text-lg font-semibold">Home screen</h2>
         <p className="mt-1 mb-4 text-sm text-fg-muted">Same tasks, different look. Switch any time.</p>
         <ViewPicker current={settings.view} />
+      </section>
+
+      <section className="rounded-card border border-line p-5">
+        <h2 className="text-lg font-semibold">Bottom bar (phone)</h2>
+        <p className="mt-1 mb-4 text-sm text-fg-muted">Pick up to {MAX_TABS} pages for the bar at the bottom of the phone screen, and their order. Everything else stays under Me.</p>
+        <TabsPicker current={settings.tabs} />
       </section>
 
       <section className="rounded-card border border-line p-5">

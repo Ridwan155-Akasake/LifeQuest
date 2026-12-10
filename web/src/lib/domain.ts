@@ -2,6 +2,7 @@
  * Domain vocabulary — the string unions the schema stores as plain String columns.
  * Validated here (Zod) at every write boundary, so adding a value never needs a migration.
  */
+import { DEFAULT_TABS, MAX_TABS, TAB_KEYS } from "./tabs";
 import { z } from "zod";
 
 import { RECURRENCE_RE } from "./dates";
@@ -167,6 +168,8 @@ export const settingsInput = z.object({
   streakFreeze: z.boolean().default(true),
   /** Android app: block every app except an allow list during focus (experimental). */
   lockdown: z.boolean().default(false),
+  /** Phone bottom bar, in order (Me is always added last). */
+  tabs: z.array(z.enum(TAB_KEYS)).min(1).max(MAX_TABS).default(DEFAULT_TABS),
 });
 export type Settings = z.infer<typeof settingsInput>;
 export const DEFAULT_SETTINGS: Settings = {
@@ -183,6 +186,7 @@ export const DEFAULT_SETTINGS: Settings = {
   rewards: ["A snack you like", "10 min of a game", "A short walk outside", "One YouTube video", "Coffee or tea break", "Text a friend"],
   streakFreeze: true,
   lockdown: false,
+  tabs: DEFAULT_TABS,
 };
 
 /** A reminder stops nagging after this many pings even if never answered (≈2h at 5 min). */

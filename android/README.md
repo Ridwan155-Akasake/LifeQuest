@@ -10,7 +10,7 @@ HQ in an app, plus what a website can't do on a phone:
 | **Widgets** | **Now** (task + START), **Today** (✓ to finish, tap to open, tabs All · Personal · Work), **Quick add** (a search bar: tap → floating box to type or 🎤), **Clipboard** (bar + latest clips, tap to copy), **Feed** (done, reminders, Telegram/homelab). |
 | **Voice** (1.2) | 🎤 in HQ or the floating box shows a glowing orb that follows your voice; words appear live. | Microphone (asked the first time) | Settings → Android app → Home-screen widgets (or long-press home → Widgets → HQ) |
 | **Dictate / photo** | 🎤 uses the phone's speech recognizer; 📷 the camera or gallery. | — |
-| **⌚ Watch** (1.3, trimmed in 1.4) | Fitbit (or any watch that mirrors notifications + quick replies): a **Today card** (reply done · done 2 · skip · snooze · list · open) and HQ alarms take **done / snooze / start** as replies. Setup screen: long-press the HQ icon → **⌚ Watch**. The 1.3 media remote moved to the separate **WristLink** app in 1.4. | Notifications; "Display over other apps" (to open the app from a reply); in the Fitbit app: HQ notifications on |
+| **⌚ Watch** (1.3–1.4, REMOVED in 1.5) | Fitbit (or any watch that mirrors notifications + quick replies): a **Today card** (reply done · done 2 · skip · snooze · list · open) and HQ alarms take **done / snooze / start** as replies. Setup screen: long-press the HQ icon → **⌚ Watch**. The 1.3 media remote moved to the separate **WristLink** app in 1.4. | Notifications; "Display over other apps" (to open the app from a reply); in the Fitbit app: HQ notifications on |
 
 HQ → **Settings → Android app** (inside the app) shows each permission with a **Turn on** button,
 the app picker for the focus lock, a **Test alarm** and **Sync alarms now**.
@@ -32,7 +32,11 @@ the app picker for the focus lock, a **Test alarm** and **Sync alarms now**.
 - Widget: `GET /api/native/now`.
 - Focus lock: an Accessibility service that only listens for "an app came to the front".
 
-## Watch (Fitbit Versa 4) — 1.3, trimmed in 1.4
+## Watch (Fitbit Versa 4) — 1.3, trimmed in 1.4, removed in 1.5
+
+**1.5:** the whole watch bridge is gone from HQ (Watch.kt, WatchActivity, ⌚ shortcut, alarm Reply action, morning card, SYSTEM_ALERT_WINDOW). On update/boot `clearOldWatch()` cancels the old cards (7101/7102) and deletes channel `watch_v1`. Watch features live in WristLink. Notes below = history.
+
+**1.5 alarm fix:** the phone re-rings an unanswered alarm every few minutes (local nag repeat). It used to stop only when answered on the alarm screen/notification; answering in the app/web/Telegram left it ringing (up to 24×). Now `/api/native/alarms` sends `nagging` (tasks still waiting); `Alarms.sync` silences any repeat (`prefs ringing`) not in it, and the web calls `HQNative.syncNow()` right after Done/Start. AlarmActivity handles a newer alarm via onNewIntent, and stops ringing if HQ can't be reached (repeat tries later).
 
 **1.4:** the media remote below was removed from HQ (on the real Versa 4 the Fitbit app ignores
 RemoteInput choices and only offers its own preset replies, so media commands didn't work) and

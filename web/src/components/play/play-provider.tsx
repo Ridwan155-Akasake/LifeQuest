@@ -192,6 +192,7 @@ export function PlayProvider({ children, sound, level, rewards = [] }: { childre
         return false;
       }
       const d = res.data as { xp: number; boss?: boolean; nextDue?: string; player: Player; reward?: string | null };
+      native()?.syncNow(); // Android: silence this task's alarm right away, not at the next 15-min sync
       showReward({ title: task.title, xp: d.xp, boss: !!d.boss, nextDue: d.nextDue, focusMin, player: d.player, treat: d.reward });
       return true;
     },
@@ -216,6 +217,7 @@ export function PlayProvider({ children, sound, level, rewards = [] }: { childre
       void enterFocusMode();
       // Android app: lock the picked apps and keep the screen on until the timer ends.
       native()?.focusStart(task.title, f.endsAt);
+      native()?.syncNow(); // started = answered: the phone stops re-ringing this task
     });
   }, []);
 

@@ -89,6 +89,9 @@ export default async function MePage() {
         <Link href="/routines" className="rounded-btn border border-line px-4 py-3 hover:border-accent">
           ☑ Routines →
         </Link>
+        <Link href="/habits" className="rounded-btn border border-line px-4 py-3 hover:border-accent">
+          🔁 Habits · edit days, rename →
+        </Link>
         <Link href="/clipboard" className="rounded-btn border border-line px-4 py-3 hover:border-accent">
           📋 Clipboard (phone ⇄ PC) →
         </Link>

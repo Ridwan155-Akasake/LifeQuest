@@ -384,11 +384,12 @@ export async function updateTask(
 ) {
   // A task's steps always live in the same space as the task.
   if (data.spaceId !== undefined) await db.task.updateMany({ where: { parentId: id }, data: { spaceId: data.spaceId } });
-  const current = await db.task.findUnique({ where: { id }, select: { dueOn: true, dueTime: true, recurrence: true, meta: true } });
+  const current = await db.task.findUnique({ where: { id }, select: { kind: true, dueOn: true, dueTime: true, recurrence: true, meta: true } });
   if (!current) throw new Error("Task not found");
   const due = data.dueOn === undefined ? (current.dueOn ? fromDbDate(current.dueOn) : null) : data.dueOn;
   const recurrence = data.recurrence === undefined ? current.recurrence : data.recurrence;
-  if (recurrence && !due) throw new Error("A repeating task needs a due date. Set one first.");
+  // Habits repeat by weekday without a due date; repeating tasks roll their date forward.
+  if (recurrence && !due && current.kind !== "habit") throw new Error("A repeating task needs a due date. Set one first.");
   // Clearing the date clears the reminder time with it; setting a time needs a date.
   if (data.dueOn === null) data = { ...data, dueTime: null };
   const time = data.dueTime === undefined ? current.dueTime : data.dueTime;

@@ -64,7 +64,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
           {children}
         </main>
-        <TabBar />
+        <TabBar tabs={scope.settings.tabs} />
       </div>
       <Tour appName={appName()} done={!!tour?.done} />
       {!sid && <SessionUpgrade />}
