@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { db, type Tx } from "./db";
 import { addDays, fromDbDate, habitDueOn, localNow, nextDue, todayISO, toDbDate, zonedToUtc } from "./dates";
 import { parseCapture, type CapturePhrase } from "./capture";
+import { randomTimes } from "./random";
 import { BOSS_BONUS_XP, CLOSED, DEFAULT_XP, isClosed, type Category, type TaskKind } from "./domain";
 
 /**
@@ -347,6 +348,10 @@ export async function quickCapture(text: string, ctx: { spaceId?: string; spaces
     headsUpMin: details.headsUpMin ?? undefined,
   };
   const data = Object.fromEntries(Object.entries(extra).filter(([, v]) => v !== undefined && v !== null));
+  if (c.random) {
+    const left = randomTimes(c.random);
+    Object.assign(data, { meta: { random: { left, total: c.random.count, windowMin: c.random.windowMin }, randomNext: left[0] } });
+  }
   if (Object.keys(data).length) await db.task.update({ where: { id: task.id }, data });
   const steps = [...(c.steps ?? []), ...(details.steps ?? [])].map((x) => x.trim()).filter(Boolean).slice(0, 30);
   if (steps.length) await addSteps(task.id, steps);

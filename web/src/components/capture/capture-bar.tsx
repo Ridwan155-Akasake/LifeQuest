@@ -1,5 +1,6 @@
 "use client";
 
+import { describeRandom } from "@/lib/random";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { usePlay } from "@/components/play/play-provider";
@@ -209,6 +210,7 @@ export function CaptureBar({ spaces, activeSpace, phrases = [], headsUpDefault =
                 {stepCount > 0 && ` · ☑ ${stepCount}`}
                 {(preview.firstStep || d.firstStep) && " · 👣 first step"}
                 {preview.startNow && " · ▶ starts now"}
+                {preview.random && ` · 🎲 ${describeRandom(preview.random)}`}
                 {preview.phrases?.length ? ` · 🔑 ${preview.phrases.join(", ")}` : ""}
               </>
             )}

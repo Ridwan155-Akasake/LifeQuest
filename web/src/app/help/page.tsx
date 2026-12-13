@@ -263,6 +263,9 @@ export default async function HelpPage() {
           <b>Heads-up</b>: a nudge before a timed task (“In 15 min: dentist — wrap up”). Default 15 min; change per task in Details.
         </li>
         <li>
+          <b>🎲 Random reminders</b>: type “stretch <b>randomly 5 times over 7 days</b>” and HQ pings you at times you can’t predict (only 9 AM–9 PM), so the reminder doesn’t fade into the background. Change or stop it on the task page. Settings → Reminders → <b>Surprise nudges</b> does the same for everything: a few times a day HQ picks something open and nudges you about it.
+        </li>
+        <li>
           A <b>morning summary</b> arrives at 8:00.
         </li>
         <li>

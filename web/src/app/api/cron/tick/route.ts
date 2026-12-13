@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 
+import { runRandomPings, runSurprise } from "@/lib/random-nudges";
 import { db, rawDb, runAs } from "@/lib/db";
 import { formatClock, localNow, toDbDate, weekdayOf } from "@/lib/dates";
 import { reviewDoneThisWeek } from "@/lib/review";
@@ -51,6 +52,8 @@ async function tickFor(userId: string) {
   const r = await runReminders();
   const checkins = await runFocusCheckins();
   const trackers = await runTrackerReminders();
+  const random = await runRandomPings();
+  const surprise = await runSurprise();
   // ARCNIR import is the owner's only.
   const arcnir = userId === "owner" ? await maybeAutoImport() : "n/a";
   const calendar = await syncCalendars();
@@ -97,5 +100,5 @@ async function tickFor(userId: string) {
     }
   }
 
-  return { ...r, headsUps, checkins, trackers, arcnir, calendar, digest, review };
+  return { ...r, headsUps, checkins, trackers, random, surprise, arcnir, calendar, digest, review };
 }

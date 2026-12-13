@@ -127,6 +127,8 @@ User's list, worked in parts (budget: stop at 40% of the 5-hour meter):
 | 5 | **Remove the smart-watch stuff** from HQ | 🛠 Android 1.5 (builds; emulator not re-run) |
 | 6 | **Screen time** judged against other apps | ⬜ next part — needs Android usage-access permission + new table + Track card |
 | 7 | **HQ → ARCNIR write-back** (send/update tasks) | ⬜ not built — still needs your decision on scope + access |
+| 8 | **Random reminders** (carried over from the Telegram bot): "randomly 5 times over 7 days" on any task + Settings → **Surprise nudges** (N a day, HQ picks something open) | 🧪 32 tests + browser (2026-12-12) |
+| 9 | **In-app update popup** for the Android app | ⬜ designed, not built |
 
 ## Future plans
 

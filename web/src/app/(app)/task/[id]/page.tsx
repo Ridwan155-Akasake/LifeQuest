@@ -14,6 +14,8 @@ import { Attachments } from "./attachments";
 import { AddSteps, TaskDetails } from "./task-details";
 import { TaskEdit } from "./task-edit";
 import { HabitEdit } from "@/components/habits/habit-edit";
+import { RandomControl } from "@/components/task/random-control";
+import { randomOf } from "@/lib/random-nudges";
 import { requireUser } from "@/lib/auth";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -102,6 +104,11 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           headsUpDefault={settings.reminders.headsUpMin}
         />
       )}
+
+      {t.kind !== "step" && (() => {
+        const r = randomOf(t.meta);
+        return <RandomControl taskId={t.id} left={r?.left ?? []} total={r?.total ?? 0} closed={closed} />;
+      })()}
 
       {t.kind !== "habit" && t.kind !== "step" && (
         <section className="mt-8">

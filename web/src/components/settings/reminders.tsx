@@ -77,6 +77,25 @@ export function RemindersEditor({ value, telegram }: { value: Settings["reminder
         <p className="pb-2 text-xs text-fg-faint">Reminders still arrive once in quiet hours; the repeats wait until morning.</p>
       </div>
 
+      <div className="flex flex-col gap-1">
+        <span className="font-semibold">🎲 Surprise nudges</span>
+        <span className="text-sm text-fg-muted">A few times a day, at random moments, HQ picks something open (overdue, due today, inbox, or a habit not ticked yet) and nudges you about it. Skips quiet hours. A single task can also get its own random pings: “randomly 5 times over 7 days”.</span>
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+          <select value={r.surprisePerDay} onChange={(e) => save({ ...r, surprisePerDay: Number(e.target.value) })} className={field} aria-label="Surprise nudges per day">
+            {[0, 1, 2, 3, 4, 6, 8].map((n) => (
+              <option key={n} value={n}>
+                {n === 0 ? "Off" : `${n} a day`}
+              </option>
+            ))}
+          </select>
+          <span className={cn(!r.surprisePerDay && "opacity-40")}>between</span>
+          <input type="time" value={r.surpriseFrom} disabled={!r.surprisePerDay} onChange={(e) => setR({ ...r, surpriseFrom: e.target.value })} onBlur={() => save(r)} className={cn(field, !r.surprisePerDay && "opacity-40")} aria-label="Surprise nudges from" />
+          <span className={cn(!r.surprisePerDay && "opacity-40")}>and</span>
+          <input type="time" value={r.surpriseTo} disabled={!r.surprisePerDay} onChange={(e) => setR({ ...r, surpriseTo: e.target.value })} onBlur={() => save(r)} className={cn(field, !r.surprisePerDay && "opacity-40")} aria-label="Surprise nudges until" />
+        </div>
+        <span className="text-xs text-fg-faint">New random times are picked each day (and right away when you change this).</span>
+      </div>
+
       <label className="flex items-start gap-3">
         <input type="checkbox" checked={r.receipts} onChange={(e) => save({ ...r, receipts: e.target.checked })} className="mt-1 h-4 w-4 accent-[var(--color-accent)]" />
         <span>

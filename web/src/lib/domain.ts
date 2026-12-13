@@ -159,6 +159,10 @@ export const settingsInput = z.object({
     receipts: z.boolean(),
     /** Transition warning before a timed task ("leave in 15 min"). 0 = off. Per task overrides. */
     headsUpMin: z.number().int().min(0).max(240).default(15),
+    /** Surprise nudges: this many a day at random moments, about something open. 0 = off. */
+    surprisePerDay: z.number().int().min(0).max(8).default(0),
+    surpriseFrom: clock.default("10:00"),
+    surpriseTo: clock.default("20:00"),
   }),
   /** Your own key phrases for capture: a word in the text sets these (see lib/capture.ts). */
   phrases: z.array(phraseInput).max(50).default([]),
@@ -176,7 +180,7 @@ export const DEFAULT_SETTINGS: Settings = {
   view: "hybrid",
   sound: true,
   workHours: { start: "09:00", end: "18:00", days: [1, 2, 3, 4, 5] },
-  reminders: { nag: true, everyMin: 5, telegramAfter: 3, maxSnoozes: 3, quietStart: "22:00", quietEnd: "07:00", receipts: true, headsUpMin: 15 },
+  reminders: { nag: true, everyMin: 5, telegramAfter: 3, maxSnoozes: 3, quietStart: "22:00", quietEnd: "07:00", receipts: true, headsUpMin: 15, surprisePerDay: 0, surpriseFrom: "10:00", surpriseTo: "20:00" },
   phrases: [
     { phrase: "call", remove: false, set: { energy: "low", estimateMin: 10 } },
     { phrase: "email", remove: false, set: { energy: "low", estimateMin: 15 } },

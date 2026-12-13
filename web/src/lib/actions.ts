@@ -19,6 +19,8 @@ import * as routines from "./routines";
 import * as clips from "./clips";
 import * as energy from "./energy";
 import * as trackers from "./trackers";
+import { setRandom } from "./random-nudges";
+import { RANDOM_MAX } from "./random";
 import { defaultSpaceId, getScope, saveSettings, SPACE_COOKIE } from "./scope";
 import * as work from "./work";
 import { setSetting } from "./settings-store";
@@ -506,4 +508,18 @@ export async function setTourDoneAction(done: boolean) {
   await requireUser();
   await setSetting("tour", { done: z.boolean().parse(done), at: new Date().toISOString() });
   return { ok: true } as Result;
+}
+
+/** 🎲 Random reminders on a task: `count` pings over `days` days at random moments (null = stop). */
+export async function setRandomAction(taskId: string, plan: { count: number; days: number } | null) {
+  await requireUser();
+  const tid = id.parse(taskId);
+  const p = plan && z.object({ count: z.number().int().min(1).max(RANDOM_MAX), days: z.number().int().min(1).max(90) }).parse(plan);
+  try {
+    const r = await setRandom(tid, p ? { count: p.count, windowMin: p.days * 1440 } : null);
+    revalidatePath(`/task/${tid}`);
+    return { ok: true, data: r?.left[0] ?? null } as Result<number | null>;
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not save" } as Result<number | null>;
+  }
 }

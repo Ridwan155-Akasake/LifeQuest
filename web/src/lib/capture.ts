@@ -14,6 +14,7 @@
  *   "~30m" / "for 2 hours"           → takes about 30 min / 120 min
  *   "@low" "@high" / "low energy"    → energy it needs
  *   "now!"                           → start the focus timer on it right away
+ *   "randomly 5 times over 7 days"   → random reminder pings spread over that window
  *   "first: open the laptop"         → the tiny first step
  *   "why: …"  "need: …"  "reward: …" → why it matters, what to have ready, the treat after
  *   "list: milk, eggs, bread"        → a tick list (steps)
@@ -25,6 +26,7 @@
  * 1–6 as pm, because nobody sets a 3am reminder by accident.
  */
 import { addDays, habitDueOn, weekdayOf } from "./dates";
+import { RANDOM_RE, parseRandom, type RandomPlan } from "./random";
 
 export type Captured = {
   title: string;
@@ -45,6 +47,8 @@ export type Captured = {
   steps?: string[];
   /** Start the focus timer on it as soon as it's saved. */
   startNow?: boolean;
+  /** "randomly 5 times over 7 days" → pings at random moments in that window. */
+  random?: RandomPlan;
   /** Your key phrases that matched (for the preview). */
   phrases?: string[];
 };
@@ -112,6 +116,7 @@ export function parseCapture(input: string, todayIso: string, nowMinutes?: numbe
     }
   };
   pre(/\snow!(?=[\s,;]|$)/i, () => (extra.startNow = true));
+  pre(RANDOM_RE, (m) => (extra.random = parseRandom(m)));
   pre(/\s@(low|med|medium|high)(?=[\s,;]|$)/i, (m) => (extra.energy = m[1]!.toLowerCase().startsWith("med") ? "medium" : (m[1]!.toLowerCase() as "low" | "high")));
   let preSpace: string | undefined;
   let prePriority: Captured["priority"] | undefined;
