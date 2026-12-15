@@ -25,3 +25,7 @@ arcnir-site-main.zip
 # graphify knowledge-graph cache
 graphify-out/
 web/uploads/
+
+# Internal notes for Claude sessions (not public)
+CLAUDE.md
+CLAUDE.md.bak*
