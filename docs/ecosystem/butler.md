@@ -114,3 +114,4 @@ flowchart LR
 
 - [Ecosystem overview](README.md)
 - [SecondBrain: knowledge layer](secondbrain.md)
+- [GPU workloads and test plan](gpu-workloads.md)

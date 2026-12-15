@@ -1,8 +1,8 @@
 # SecondBrain: the knowledge layer
 
 > 🧪 **Beta / experimental.** The capture pipeline runs every day. The AI stages work, but the
-> homelab server is too slow to run them automatically yet. The code repo is private because it
-> sits next to my personal notes; this page describes the design.
+> homelab server is too slow to run them automatically yet. Code: [SecondBrain](https://github.com/Ridwan155-Akasake/SecondBrain)
+> (my own notes stay private).
 
 SecondBrain is the part of LifeQuest that remembers. HQ answers *"what should I do now?"*;
 SecondBrain answers *"what do I know, and what did I say about it?"*
@@ -32,7 +32,8 @@ flowchart LR
 |---|---|
 | Telegram capture (text, voice, photos, docs, URLs) | ✅ running 24/7 on the homelab |
 | Voice transcription (faster-whisper `small.en`) | ✅ running |
-| Meeting worker (WhisperX + pyannote diarization) | ✅ running, slow on CPU (about 1–1.5× the recording length) |
+| [Meeting worker](https://github.com/Ridwan155-Akasake/SecondBrain/tree/main/meeting-worker): transcript, speaker labels, English translation, AI title, personal + team drop folders | ✅ running, slow on CPU (60–100 min per hour of audio) |
+| Meeting briefs (summary, decisions, action items → HQ) | 📝 planned, needs GPU |
 | Capture agent (clean + tag notes) | ✅ built |
 | Embeddings (ChromaDB) | ✅ ran on the full vault, too slow to keep up live |
 | "Ask your brain" RAG search | 🧪 works, too slow on current hardware |
@@ -52,8 +53,8 @@ flowchart LR
 
 ## Where it's going
 
-1. **Move AI stages to the GPU node.** Embeddings, synthesis and "ask your brain" run on a
-   workstation GPU over the LAN instead of the low-power server (see [Butler → Hardware](butler.md#hardware)).
+1. **Move AI stages to the GPU node.** Embeddings, synthesis, meeting briefs and "ask your brain" run on a
+   workstation GPU over the LAN instead of the low-power server (see [GPU workloads](gpu-workloads.md)).
 2. **Hand capture to HQ.** HQ is taking over the Telegram bot's jobs (capture, reminders,
    approvals) one at a time. The bot stays as a thin backup.
 3. **Ingest more sources:** PDFs, EPUB highlights from ArcReader, Google Docs, recordings.

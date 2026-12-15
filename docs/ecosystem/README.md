@@ -17,7 +17,8 @@ so I built several small ones that share data.
 | **HQ** | Task and life tracker: quick capture, Today list, repeats, reminders, habits, XP and "boss" overdue tasks, focus timer, Android app with widgets | Next.js 16, Prisma, Postgres 18, Kotlin (Android) | 🟢 live at hq.ridwansharif.com | this repo |
 | **ArcReader** | Read-aloud ebook reader: EPUB library, sentence highlighting, background playback, offline neural voices (Piper / Kokoro) | Flutter, drift/SQLite, sherpa-onnx | 🟡 alpha | [ArcReader](https://github.com/Ridwan155-Akasake/ArcReader) |
 | **WristLink** | Phone ⇄ watch bridge for watches with no app SDK (Fitbit Versa 4): media remote, "teach mode" presets, ntfy messages in/out | Kotlin (Android), self-hosted ntfy | 🟡 alpha | [WristLink](https://github.com/Ridwan155-Akasake/WristLink) |
-| **SecondBrain** | Capture and knowledge pipeline: Telegram capture, Whisper transcription, note cleaning, embeddings, Obsidian vault | Python, Docker, faster-whisper, ChromaDB, Syncthing | 🧪 pipeline running, AI stages limited by hardware | private |
+| **SecondBrain** | Capture and knowledge pipeline: Telegram capture, Whisper transcription, note cleaning, embeddings, Obsidian vault | Python, Docker, faster-whisper, ChromaDB, Syncthing | 🧪 pipeline running, AI stages limited by hardware | [SecondBrain](https://github.com/Ridwan155-Akasake/SecondBrain) |
+| ↳ **Meeting worker** | Meeting recordings → speaker-labelled transcripts, translation, AI title; meeting briefs next | WhisperX, pyannote, Ollama | 🧪 running, slow on CPU | [meeting-worker](https://github.com/Ridwan155-Akasake/SecondBrain/tree/main/meeting-worker) |
 | **Butler** | Local AI assistant that connects everything above: ask questions across your notes, tasks and books, and let it act on your behalf with approval | Ollama, RAG, tool-calling agents | 🧪 experimental design | [plan](butler.md) |
 
 ## How it fits together
@@ -88,7 +89,7 @@ flowchart LR
 
 The homelab server is a low-power box. It runs the apps fine but is too slow for local AI, which
 is why the Butler and SecondBrain's AI stages are experimental. The next step is a GPU workstation
-on the LAN that serves models to every app (see [Butler → Hardware](butler.md#hardware)).
+on the LAN that serves models to every app (see [GPU workloads](gpu-workloads.md)).
 
 ## Roadmap
 
@@ -103,4 +104,5 @@ on the LAN that serves models to every app (see [Butler → Hardware](butler.md#
 
 - [SecondBrain: knowledge layer](secondbrain.md)
 - [Butler: local AI assistant (experimental)](butler.md)
+- [GPU workloads and test plan](gpu-workloads.md)
 - HQ's own plan: [`PLAN.md`](../../PLAN.md)
