@@ -6,6 +6,10 @@ Self-hosted personal task tracker built for an ADHD brain: quick capture, a Toda
 tasks and habits, plus the LifeQuest quests board. Single owner. Runs entirely on the homelab:
 the app and its own Postgres database, with nothing shared with ARCNIR.
 
+> **Part of the LifeQuest ecosystem:** HQ, [ArcReader](https://github.com/Ridwan155-Akasake/ArcReader),
+> [WristLink](https://github.com/Ridwan155-Akasake/WristLink), SecondBrain and an experimental local-AI Butler.
+> Overview and plans: [`docs/ecosystem/`](docs/ecosystem/README.md)
+
 - Plan, data model, phases: [`PLAN.md`](PLAN.md)
 - App code: [`web/`](web/) (Next.js 16, Prisma, Postgres 18, Tailwind 4)
 
